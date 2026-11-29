@@ -8,6 +8,7 @@ on:
       - "ci/fix_menu.py"
       - "ci/visual_upgrade.py"
       - "ci/mech_upgrade.py"
+      - "ci/realistic_assets.py"
 permissions:
   contents: read
 jobs:
@@ -33,6 +34,7 @@ jobs:
           python ci/fix_menu.py
           python ci/visual_upgrade.py
           python ci/mech_upgrade.py
+          python ci/realistic_assets.py
           mkdir -p game/mech_assets
           for pair in "legs:26828" "torso:26799"; do
             name="${pair%:*}"
@@ -70,8 +72,8 @@ jobs:
           package/unique_name="com.ironsector.vr.test"
           package/name="IRON SECTOR VR Test"
           package/signed=true
-          version/code=8
-          version/name="0.8-mech-test"
+          version/code=9
+          version/name="0.9-realistic-assets"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
