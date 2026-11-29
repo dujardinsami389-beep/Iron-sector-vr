@@ -76,8 +76,8 @@ jobs:
           package/unique_name="com.ironsector.vr.test"
           package/name="IRON SECTOR VR Test"
           package/signed=true
-          version/code=11
-          version/name="0.11-environment-assets"
+          version/code=12
+          version/name="0.12-support-equipment"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
