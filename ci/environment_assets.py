@@ -8,7 +8,7 @@ credits=[]
 def get(url,limit=24*1024*1024):
     if urlparse(url).hostname not in ("api.polyhaven.com","dl.polyhaven.org","cdn.polyhaven.com"):
         raise ValueError("Unexpected download host")
-    req=urllib.request.Request(url,headers={"User-Agent":"IronSectorVR/0.11 asset importer"})
+    req=urllib.request.Request(url,headers={"User-Agent":"IronSectorVR/0.12 asset importer"})
     with urllib.request.urlopen(req,timeout=45) as f:
         data=f.read(limit+1)
     if len(data)>limit: raise ValueError("File too large")
@@ -42,7 +42,7 @@ def model(slug):
     except Exception as e:
         shutil.rmtree(folder,ignore_errors=True)
         print("::warning::Environment model unavailable "+slug+": "+str(e))
-for slug in ["wooden_military_crate","old_military_crate","industrial_plastic_container"]:
+for slug in ["wooden_military_crate","old_military_crate","industrial_plastic_container","portable_generator","medical_box","portable_searchlight"]:
     model(slug)
 for name,slug in [("asphalt","asphalt_01"),("concrete","concrete_pavement")]:
     try:
@@ -85,8 +85,16 @@ s=s.replace(old,"""func build_environment_assets() -> void:
 	for pos in [Vector3(-7.4,0.1,-13),Vector3(7.4,0.1,-35)]:
 		military_model("res://environment_assets/industrial_plastic_container/model.gltf",pos,0.0)
 
+func build_support_equipment() -> void:
+	var model_root := "res://environment_assets/"
+	for station in mech_stations:
+		var generator_position := station + Vector3(2.15,0.12,0.7)
+		military_model(model_root+"portable_generator/model.gltf",generator_position,PI/2.0)
+	military_model(model_root+"medical_box/model.gltf",Vector3(6.8,1.12,6.6),PI)
+	military_model(model_root+"portable_searchlight/model.gltf",Vector3(-6.8,1.12,6.6),0.0)
+
 """+old,1)
 old="\tbuild_military_post()\n"
 assert s.count(old)==1
-s=s.replace(old,old+"\tbuild_environment_assets()\n",1)
+s=s.replace(old,old+"\tbuild_environment_assets()\n\tbuild_support_equipment()\n",1)
 p.write_text(s)
