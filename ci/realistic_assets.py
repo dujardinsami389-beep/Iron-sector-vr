@@ -14,13 +14,13 @@ def save(url,path,magic):
     data=get(url)
     if len(data)>30*1024*1024 or not data.startswith(magic): raise ValueError("Invalid asset "+url)
     path.write_bytes(data)
-for name,asset in [("asphalt","asphalt_02"),("brick","brick_wall_001"),("concrete","concrete_brick_wall_001")]:
+for name,asset in [("asphalt","aerial_asphalt_01"),("brick","brick_wall_001"),("concrete","concrete_floor_01")]:
     try:
         meta=json.loads(get("https://api.polyhaven.com/files/"+asset))
         for key,out in [("diff","color"),("nor_gl","normal"),("rough","roughness")]:
-            formats=meta[key]["1k"]
-            f=formats.get("jpg") or formats.get("png")
-            ext="jpg" if "jpg" in formats else "png"
+            formats=meta.get(key,meta.get("diffuse" if key=="diff" else key,{})).get("1k",{})
+            f=formats.get("jpg") or formats.get("png") or {"url":f"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/{asset}/{asset}_{'diffuse' if key=='diff' else key}_1k.jpg"}
+            ext="png" if "png" in formats and "jpg" not in formats else "jpg"
             save(f["url"],dest/(name+"_"+out+"."+ext),b"\xff\xd8" if ext=="jpg" else b"\x89PNG")
         credits.append("Poly Haven (CC0): https://polyhaven.com/a/"+asset)
         print("PBR imported:",asset)
@@ -51,7 +51,7 @@ old="func textured(c: Color, path: String, tile: float) -> StandardMaterial3D:"
 assert old in s
 s=s.replace(old,"""func pbr_texture(name: String, channel: String) -> Texture2D:
 	for ext in ["jpg","png"]:
-		var path := "res://realistic_assets/"+name+"_"+channel+"."+ext
+		var path: String = "res://realistic_assets/"+name+"_"+channel+"."+str(ext)
 		if ResourceLoader.exists(path):
 			return load(path) as Texture2D
 	return null
