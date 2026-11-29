@@ -23,6 +23,8 @@ jobs:
         run: |
           unzip -q IRON_SECTOR_VR_V05.zip
           mv iron_sector_v05 game
+          sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
+          grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
           cat > game/export_presets.cfg <<'PRESET'
           [preset.0]
@@ -96,7 +98,7 @@ jobs:
       - name: Export test APK
         run: |
           mkdir -p "$GITHUB_WORKSPACE/output"
-          godot --headless --path game --export-debug 'Meta Quest Test' "$GITHUB_WORKSPACE/output/IRON-SECTOR-VR-test.apk" 2>&1 | tee export.log
+          godot --headless --verbose --path game --export-debug 'Meta Quest Test' "$GITHUB_WORKSPACE/output/IRON-SECTOR-VR-test.apk" 2>&1 | tee export.log
           test -s output/IRON-SECTOR-VR-test.apk
           "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify output/IRON-SECTOR-VR-test.apk
       - name: Upload APK
