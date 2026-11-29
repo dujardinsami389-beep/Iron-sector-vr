@@ -7,6 +7,7 @@ on:
       - ".github/workflows/build-quest.yml"
       - "ci/fix_menu.py"
       - "ci/visual_upgrade.py"
+      - "ci/mech_upgrade.py"
 permissions:
   contents: read
 jobs:
@@ -31,6 +32,20 @@ jobs:
           mv iron_sector_v05 game
           python ci/fix_menu.py
           python ci/visual_upgrade.py
+          python ci/mech_upgrade.py
+          mkdir -p game/mech_assets
+          for pair in "legs:26828" "torso:26799"; do
+            name="${pair%:*}"
+            id="${pair#*:}"
+            dest="game/mech_assets/$name.glb"
+            if curl --fail --location --retry 2 --max-time 60 "https://cdn.3dassets.dev/assets/$id/v1/model.glb" -o "$dest" && [ "$(head -c 4 "$dest")" = "glTF" ]; then
+              echo "Imported CC0 model: $name"
+            else
+              rm -f "$dest"
+              echo "::warning::Could not download $name; procedural fallback enabled"
+            fi
+          done
+          printf '%s\n' 'Loader Legs and Loader Torso: 3DAssets.dev, CC0 1.0, https://3dassets.dev/packs/mech-hangar-and-battle-frames' > game/mech_assets/CREDITS.txt
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -55,8 +70,8 @@ jobs:
           package/unique_name="com.ironsector.vr.test"
           package/name="IRON SECTOR VR Test"
           package/signed=true
-          version/code=7
-          version/name="0.7-visual-test"
+          version/code=8
+          version/name="0.8-mech-test"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
