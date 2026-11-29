@@ -87,7 +87,12 @@ jobs:
         run: |
           godot --headless --path game --editor --import 2>&1 | tee import.log
           if grep -q 'SCRIPT ERROR: Parse Error' import.log; then exit 1; fi
-          godot --headless --path game --editor --install-android-build-template --quit
+          mkdir -p game/android/build
+          touch game/android/build/.gdignore
+          printf '%s\n' '4.6.stable' > game/android/.build_version
+          unzip -oq "$HOME/.local/share/godot/export_templates/4.6.stable/android_source.zip" -d game/android/build
+          test -f game/android/build/build.gradle
+          chmod +x game/android/build/gradlew
       - name: Export test APK
         run: |
           mkdir -p "$GITHUB_WORKSPACE/output"
