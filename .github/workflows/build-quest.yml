@@ -1,6 +1,11 @@
 name: Build Quest APK (test)
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-quest.yml"
+      - "ci/fix_menu.py"
 permissions:
   contents: read
 jobs:
@@ -23,6 +28,7 @@ jobs:
         run: |
           unzip -q IRON_SECTOR_VR_V05.zip
           mv iron_sector_v05 game
+          python ci/fix_menu.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -47,8 +53,8 @@ jobs:
           package/unique_name="com.ironsector.vr.test"
           package/name="IRON SECTOR VR Test"
           package/signed=true
-          version/code=5
-          version/name="0.5-test"
+          version/code=6
+          version/name="0.6-menu-test"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
