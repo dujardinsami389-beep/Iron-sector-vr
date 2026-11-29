@@ -1,0 +1,92 @@
+from pathlib import Path
+import urllib.request, json, shutil, hashlib
+from urllib.parse import urlparse
+base=Path("game")
+dest=base/"environment_assets"
+dest.mkdir(exist_ok=True)
+credits=[]
+def get(url,limit=24*1024*1024):
+    if urlparse(url).hostname not in ("api.polyhaven.com","dl.polyhaven.org","cdn.polyhaven.com"):
+        raise ValueError("Unexpected download host")
+    req=urllib.request.Request(url,headers={"User-Agent":"IronSectorVR/0.11 asset importer"})
+    with urllib.request.urlopen(req,timeout=45) as f:
+        data=f.read(limit+1)
+    if len(data)>limit: raise ValueError("File too large")
+    return data
+def save(entry,path):
+    data=get(entry["url"])
+    if entry.get("md5") and hashlib.md5(data).hexdigest()!=entry["md5"]:
+        raise ValueError("Checksum mismatch")
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_bytes(data)
+def model(slug):
+    folder=dest/slug
+    try:
+        meta=json.loads(get("https://api.polyhaven.com/files/"+slug))
+        entry=meta["gltf"]["1k"]["gltf"]
+        save(entry,folder/"model.gltf")
+        doc=json.loads((folder/"model.gltf").read_bytes())
+        if set(doc.get("extensionsRequired",[])) & {"KHR_mesh_quantization","EXT_meshopt_compression","KHR_draco_mesh_compression","KHR_texture_basisu"}:
+            raise ValueError("Unsupported glTF extension")
+        deps=entry.get("include",{})
+        for name,info in deps.items():
+            path=Path(name)
+            if path.is_absolute() or ".." in path.parts: raise ValueError("Unsafe path")
+            save(info,folder/path)
+        for obj in doc.get("buffers",[])+doc.get("images",[]):
+            uri=obj.get("uri","")
+            if uri and not uri.startswith("data:") and not (folder/uri).is_file():
+                raise ValueError("Missing dependency "+uri)
+        credits.append("Poly Haven, CC0: https://polyhaven.com/a/"+slug)
+        print("ENV MODEL READY:",slug)
+    except Exception as e:
+        shutil.rmtree(folder,ignore_errors=True)
+        print("::warning::Environment model unavailable "+slug+": "+str(e))
+for slug in ["wooden_military_crate","old_military_crate","industrial_plastic_container"]:
+    model(slug)
+for name,slug in [("asphalt","asphalt_01"),("concrete","concrete_pavement")]:
+    try:
+        meta=json.loads(get("https://api.polyhaven.com/files/"+slug))
+        for keys,channel in [(["diff","diffuse"],"color"),(["nor_gl"],"normal"),(["rough"],"roughness")]:
+            entry=None
+            for key in keys:
+                formats=meta.get(key,{}).get("1k",{})
+                for ext in ["jpg","png"]:
+                    if ext in formats:
+                        entry=formats[ext]
+                        save(entry,base/"realistic_assets"/(name+"_"+channel+"."+ext))
+                        break
+                if entry: break
+            if entry is None:
+                for key in keys:
+                    url=f"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/{slug}/{slug}_{'diffuse' if key in ['diff','diffuse'] else key}_1k.jpg"
+                    try:
+                        data=get(url)
+                        if not data.startswith(b"\xff\xd8"): continue
+                        (base/"realistic_assets"/(name+"_"+channel+".jpg")).write_bytes(data)
+                        entry=True
+                        break
+                    except Exception: pass
+            if entry: print("ENV TEXTURE READY:",slug,channel)
+            else: print("::warning::Missing texture channel "+slug+" "+channel)
+        credits.append("Poly Haven, CC0: https://polyhaven.com/a/"+slug)
+    except Exception as e: print("::warning::Texture unavailable "+slug+": "+str(e))
+(dest/"CREDITS.txt").write_text("Powered by Poly Haven\n"+"\n".join(credits))
+p=base/"main.gd"
+s=p.read_text()
+old="func build_military_post() -> void:"
+assert s.count(old)==1
+s=s.replace(old,"""func build_environment_assets() -> void:
+	var locations: Array[Vector3] = [Vector3(-6.0,0.12,2.0),Vector3(-6.5,0.12,0.7),Vector3(6.1,0.12,-6.5),Vector3(-6.2,0.12,-27.5),Vector3(6.5,0.12,-47.5)]
+	for i in range(locations.size()):
+		var slug: String = "wooden_military_crate" if i%2==0 else "old_military_crate"
+		var path: String = "res://environment_assets/"+slug+"/model.gltf"
+		military_model(path,locations[i],float(i)*0.43)
+	for pos in [Vector3(-7.4,0.1,-13),Vector3(7.4,0.1,-35)]:
+		military_model("res://environment_assets/industrial_plastic_container/model.gltf",pos,0.0)
+
+"""+old,1)
+old="\tbuild_military_post()\n"
+assert s.count(old)==1
+s=s.replace(old,old+"\tbuild_environment_assets()\n",1)
+p.write_text(s)
