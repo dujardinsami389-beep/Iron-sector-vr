@@ -9,6 +9,7 @@ on:
       - "ci/visual_upgrade.py"
       - "ci/mech_upgrade.py"
       - "ci/realistic_assets.py"
+      - "ci/military_assets.py"
 permissions:
   contents: read
 jobs:
@@ -48,6 +49,7 @@ jobs:
             fi
           done
           printf '%s\n' 'Loader Legs and Loader Torso: 3DAssets.dev, CC0 1.0, https://3dassets.dev/packs/mech-hangar-and-battle-frames' > game/mech_assets/CREDITS.txt
+          python ci/military_assets.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -72,8 +74,8 @@ jobs:
           package/unique_name="com.ironsector.vr.test"
           package/name="IRON SECTOR VR Test"
           package/signed=true
-          version/code=9
-          version/name="0.9-realistic-assets"
+          version/code=10
+          version/name="0.10-military-assets"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
