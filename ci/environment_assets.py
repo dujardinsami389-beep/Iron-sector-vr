@@ -42,7 +42,7 @@ def model(slug):
     except Exception as e:
         shutil.rmtree(folder,ignore_errors=True)
         print("::warning::Environment model unavailable "+slug+": "+str(e))
-for slug in ["wooden_military_crate","old_military_crate","industrial_plastic_container","portable_generator","medical_box","portable_searchlight"]:
+for slug in ["wooden_military_crate","old_military_crate","industrial_plastic_container","portable_generator","medical_box","portable_searchlight","barrel_03","metal_tool_chest","hand_truck"]:
     model(slug)
 for name,slug in [("asphalt","asphalt_01"),("concrete","concrete_pavement")]:
     try:
@@ -85,6 +85,45 @@ s=s.replace(old,"""func build_environment_assets() -> void:
 	for pos in [Vector3(-7.4,0.1,-13),Vector3(7.4,0.1,-35)]:
 		military_model("res://environment_assets/industrial_plastic_container/model.gltf",pos,0.0)
 
+func build_maintenance_hangar() -> void:
+	var concrete := textured(Color("929894"),"res://textures/concrete.png",0.9)
+	var metal := material(Color("485257"),0.55)
+	var dark := material(Color("232a2d"),0.25)
+	var strip := material(Color("e8b451"),0.1)
+	var luminous := material(Color("d4e9ff"),0.0,1.4)
+	# Open front, accessible on foot and in a mech.
+	solid(Vector3(0,4.35,5.9),Vector3(11.9,0.22,8.0),metal)
+	for side in [-1,1]:
+		var x := float(side)*5.85
+		solid(Vector3(x,2.1,5.9),Vector3(0.20,4.2,8.0),concrete)
+		for z in [2.0,5.8,9.7]:
+			box(self,Vector3(x-float(side)*0.18,2.1,z),Vector3(0.22,4.2,0.22),metal)
+		for z in [3.0,6.0,9.0]:
+			box(self,Vector3(float(side)*3.3,4.20,z),Vector3(0.18,0.06,1.30),luminous)
+		for z in [3.0,7.0]:
+			var lamp := OmniLight3D.new()
+			add_child(lamp)
+			lamp.position = Vector3(float(side)*3.0,3.8,z)
+			lamp.light_color = Color("d4e9ff")
+			lamp.light_energy = 1.6
+			lamp.omni_range = 5.0
+			lamp.shadow_enabled = false
+	solid(Vector3(0,2.1,9.85),Vector3(11.9,4.2,0.20),concrete)
+	box(self,Vector3(0,4.02,1.9),Vector3(11.9,0.42,0.20),metal)
+	var nameplate := sign3d(self,Vector3(0,3.95,1.75),"HANGAR 01 | MAINTENANCE",0.0040)
+	nameplate.rotation.y = PI
+	for x in [-4.6,-2.4,2.4,4.6]:
+		box(self,Vector3(x,0.014,5.9),Vector3(0.075,0.015,6.6),strip)
+	for x in [-4.0,4.0]:
+		box(self,Vector3(x,0.85,8.45),Vector3(1.7,0.12,0.65),metal)
+		for off in [-0.70,0.70]:
+			box(self,Vector3(x+off,0.43,8.45),Vector3(0.12,0.86,0.56),dark)
+	military_model("res://environment_assets/metal_tool_chest/model.gltf",Vector3(-4.0,0.91,8.45),PI)
+	military_model("res://environment_assets/barrel_03/model.gltf",Vector3(5.0,0.10,8.7),0.0)
+	military_model("res://environment_assets/hand_truck/model.gltf",Vector3(-5.0,0.10,7.2),0.2)
+	var service := sign3d(self,Vector3(0,2.8,9.65),"ATELIER | RECHARGE MECHA",0.0030)
+	service.rotation.y = PI
+
 func build_support_equipment() -> void:
 	var model_root := "res://environment_assets/"
 	for station in mech_stations:
@@ -96,5 +135,5 @@ func build_support_equipment() -> void:
 """+old,1)
 old="\tbuild_military_post()\n"
 assert s.count(old)==1
-s=s.replace(old,old+"\tbuild_environment_assets()\n\tbuild_support_equipment()\n",1)
+s=s.replace(old,old+"\tbuild_environment_assets()\n\tbuild_support_equipment()\n\tbuild_maintenance_hangar()\n",1)
 p.write_text(s)
