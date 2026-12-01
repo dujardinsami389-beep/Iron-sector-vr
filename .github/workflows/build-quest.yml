@@ -24,7 +24,11 @@ on:
       - "ci/animated_catalog_100.py"
       - "ci/gun_skin_adapter.py"
       - "ci/check_cosmetics.py"
+      - "ci/stability.py"
       - "assets/guns/**"
+concurrency:
+  group: iron-sector-stable-test-build
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -80,6 +84,7 @@ jobs:
           python ci/animated_catalog_100.py
           python ci/gun_skin_adapter.py
           python ci/check_cosmetics.py
+          python ci/stability.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -101,11 +106,11 @@ jobs:
           architectures/armeabi-v7a=false
           architectures/x86=false
           architectures/x86_64=false
-          package/unique_name="com.ironsector.vr.test"
-          package/name="IRON SECTOR VR Test"
+          package/unique_name="com.ironsector.vr.stabletest"
+          package/name="IRON SECTOR VR Stable Test"
           package/signed=true
-          version/code=26
-          version/name="0.26-arsenal-polish"
+          version/code=27
+          version/name="0.27-stability"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
@@ -124,6 +129,39 @@ jobs:
       - name: Build offline voice plugin
         working-directory: game/native_voice
         run: gradle --no-daemon stagePlugin
+      - name: Restore test signing key
+        id: restore-signing
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: iron-sector-stable-debug-keystore-v1
+      - name: Prepare stable test signing key
+        id: signing
+        env:
+          QUEST_TEST_KEYSTORE_B64: ${{ secrets.QUEST_TEST_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          if [ -n "${QUEST_TEST_KEYSTORE_B64:-}" ]; then
+            printf '%s' "$QUEST_TEST_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+            echo "Using configured permanent test signing key"
+          elif [ ! -s "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname 'CN=Iron Sector Stable Test,O=Iron Sector,C=US' -keyalg RSA -keysize 2048 -validity 10000
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::New test key; cache is best-effort. Configure a persistent key for permanent updates."
+          else
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+            echo "Reusing cached test signing key"
+          fi
+          chmod 600 "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+      - name: Save generated test key
+        if: steps.signing.outputs.generated == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: iron-sector-stable-debug-keystore-v1
       - name: Install Godot 4.6 and export templates
         run: |
           base=https://github.com/godotengine/godot/releases/download/4.6-stable
@@ -134,7 +172,6 @@ jobs:
           unzip -q /tmp/templates.tpz -d /tmp/godot-templates
           mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config/godot" "$HOME/.android"
           mv /tmp/godot-templates/templates "$HOME/.local/share/godot/export_templates/4.6.stable"
-          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000
           cat > "$HOME/.config/godot/editor_settings-4.6.tres" <<SETTINGS
           [gd_resource type="EditorSettings" format=3]
           [resource]
@@ -144,9 +181,14 @@ jobs:
           SETTINGS
       - name: Import and install Android template
         run: |
-          godot --headless --path game --editor --import 2>&1 | tee import.log
+          set -euo pipefail
+          godot --headless --xr-mode off --path game --editor --import 2>&1 | tee import.log
           if grep -q 'SCRIPT ERROR: Parse Error' import.log; then exit 1; fi
-          godot --headless --path game --script res://check_arsenal.gd 2>&1 | tee arsenal-test.log
+          godot --headless --xr-mode off --path game --script res://check_arsenal.gd 2>&1 | tee arsenal-test.log
+          mkdir -p /tmp/ironsector-test-data
+          XDG_DATA_HOME=/tmp/ironsector-test-data timeout 120s godot --headless --xr-mode off --path game --script res://check_startup.gd 2>&1 | tee startup-test.log
+          grep -F "STARTUP TEST OK" startup-test.log
+          if grep -q "SCRIPT ERROR:" startup-test.log; then exit 1; fi
           mkdir -p game/android/build
           touch game/android/build/.gdignore
           printf '%s\n' '4.6.stable' > game/android/.build_version
@@ -155,10 +197,11 @@ jobs:
           chmod +x game/android/build/gradlew
       - name: Export test APK
         run: |
+          set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/output"
           godot --headless --verbose --path game --export-debug 'Meta Quest Test' "$GITHUB_WORKSPACE/output/IRON-SECTOR-VR-test.apk" 2>&1 | tee export.log
           test -s output/IRON-SECTOR-VR-test.apk
-          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify output/IRON-SECTOR-VR-test.apk
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs output/IRON-SECTOR-VR-test.apk | tee signing-report.log
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -175,4 +218,6 @@ jobs:
             export.log
             arsenal-report.json
             arsenal-test.log
+            startup-test.log
+            signing-report.log
           if-no-files-found: ignore
