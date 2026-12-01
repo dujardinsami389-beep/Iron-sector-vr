@@ -13,6 +13,7 @@ const COS_WEIGHT := [30,30,9,9,9,5,5,3]
 const COS_FILE := "user://cosmetics_v1.cfg"
 var cos_owned: Array[int] = [0]
 var cos_crates := 1
+var cos_launch_claimed := false
 var cos_weapon := 0
 var cos_mech := 0
 var cos_shell: StandardMaterial3D
@@ -40,6 +41,7 @@ replace("func make_dev_panel() -> void:","""func cos_save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("inventory","owned",cos_owned)
 	cfg.set_value("inventory","crates",cos_crates)
+	cfg.set_value("inventory","launch_bonus_v1",cos_launch_claimed)
 	cfg.set_value("inventory","weapon",cos_weapon)
 	cfg.set_value("inventory","mech",cos_mech)
 	cfg.save(COS_FILE)
@@ -54,6 +56,7 @@ func cos_load() -> void:
 			if id is int and id >= 0 and id < COS_NAMES.size() and not cos_owned.has(id):
 				cos_owned.append(id)
 	cos_crates = clampi(int(cfg.get_value("inventory","crates",1)),0,10000)
+	cos_launch_claimed = bool(cfg.get_value("inventory","launch_bonus_v1",false))
 	var weapon := int(cfg.get_value("inventory","weapon",0))
 	var mech := int(cfg.get_value("inventory","mech",0))
 	cos_weapon = weapon if cos_owned.has(weapon) else 0
@@ -96,6 +99,11 @@ func cos_odds(id: int) -> String:
 
 func build_cosmetics() -> void:
 	cos_load()
+	if not cos_launch_claimed:
+		cos_crates += 5
+		cos_launch_claimed = true
+		cos_notice = "BONUS DE LANCEMENT : +5 CAISSES"
+		cos_save()
 	cos_apply()
 	var metal := material(Color("253540"),0.5)
 	var trim := material(Color("e6bc58"),0.4)
