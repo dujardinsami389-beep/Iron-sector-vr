@@ -44,6 +44,28 @@ def model(slug):
         print("::warning::Environment model unavailable "+slug+": "+str(e))
 for slug in ["wooden_military_crate","old_military_crate","industrial_plastic_container","portable_generator","medical_box","portable_searchlight","barrel_03","metal_tool_chest","hand_truck","street_lamp_01","utility_box_02","painted_wooden_bench","planter_box_01","industrial_wall_sconce"]:
     model(slug)
+# Hidden Alley official collection: import a curated subset, preserving a bounded APK size.
+try:
+    collection=json.loads(get("https://api.polyhaven.com/assets?type=models&collection=hidden_alley"))
+    tags=["bench","planter","trash","bin","shutter","door","lamp","utility","fence","air_condition","vent"]
+    eligible=[slug for slug in sorted(collection) if any(tag in slug for tag in tags)]
+    imported=[]
+    total=0
+    for slug in eligible:
+        if len(imported)>=12 or total>=55*1024*1024: break
+        if not (dest/slug/"model.gltf").exists(): model(slug)
+        folder=dest/slug
+        if (folder/"model.gltf").is_file():
+            cost=sum(f.stat().st_size for f in folder.rglob("*") if f.is_file())
+            if total+cost>55*1024*1024:
+                continue
+            imported.append(slug)
+            total+=cost
+    print("HIDDEN ALLEY READY:",len(imported),"models",total,"bytes")
+except Exception as e:
+    imported=[]
+    print("::warning::Hidden Alley catalog unavailable:",str(e))
+(base/"hidden_alley_catalog.gd").write_text("extends RefCounted\nconst MODELS := "+json.dumps(imported)+"\n")
 for name,slug in [("asphalt","asphalt_01"),("concrete","concrete_pavement")]:
     try:
         meta=json.loads(get("https://api.polyhaven.com/files/"+slug))
