@@ -47,6 +47,7 @@ on:
       - "ci/glass_mech.py"
       - "ci/stealth_jet.py"
       - "ci/autopilot.py"
+      - "ci/economy.py"
       - "assets/guns/**"
 concurrency:
   group: iron-sector-stable-test-build
@@ -137,6 +138,7 @@ jobs:
           python ci/glass_mech.py
           python ci/stealth_jet.py
           python ci/autopilot.py
+          python ci/economy.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -161,8 +163,8 @@ jobs:
           package/unique_name="com.ironsector.vr.stabletest"
           package/name="IRON SECTOR VR Stable Test"
           package/signed=true
-          version/code=49
-          version/name="0.49-ai-autopilot"
+          version/code=50
+          version/name="0.50-genesis-pay"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
