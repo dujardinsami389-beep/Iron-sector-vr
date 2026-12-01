@@ -15,6 +15,8 @@ var pay_balance := PAY_START
 var pay_history: Array[String] = []
 var pay_card_locked := false
 var pay_choice := 0
+var pay_history_index := 0
+var pay_card_visual: Node3D
 var pay_notice := "GENESIS PAY"
 var pay_portrait: Node3D
 var pay_loaded := false""")
@@ -76,6 +78,12 @@ func pay_build() -> void:
 	var visor := box(pay_portrait,Vector3(0,0.003,0.013),Vector3(0.026,0.008,0.004),material(Color("223547")))
 	box(pay_portrait,Vector3(0,-0.024,0),Vector3(0.040,0.014,0.016),material(Color("40596b")))
 	pay_portrait.hide()
+	pay_card_visual = Node3D.new()
+	pay_card_visual.name = "GenesisVirtualCard"
+	phone_device.add_child(pay_card_visual)
+	box(pay_card_visual,Vector3(0,0.055,0.018),Vector3(0.208,0.086,0.003),material(Color("173b50"),0.30))
+	box(pay_card_visual,Vector3(0.081,0.078,0.021),Vector3(0.019,0.013,0.002),material(Color("c6aa64"),0.55))
+	pay_card_visual.hide()
 	var tag := sign3d(self,PAY_STATION+Vector3(0,2.7,0),"GENESIS PAY | SERVICES",0.002)
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 
@@ -86,15 +94,20 @@ func pay_refresh() -> void:
 	phone_contact_label.text = "%d CR" % pay_balance
 	phone_contact_label.modulate = Color("7dffb7")
 	phone_question_label.text = "CARTE GENESIS | "+("BLOQUEE" if pay_card_locked else "ACTIVE")
-	var actions := ["A : historique / verrou","A : "+PAY_NAMES[0]+" 250 CR","A : "+PAY_NAMES[1]+" 150 CR","A : "+PAY_NAMES[2]+" 50 CR"]
-	var history := pay_history[0] if not pay_history.is_empty() else "Aucune transaction"
-	phone_reply_label.text = phone_wrap(actions[pay_choice]+"\n"+pay_notice+"\n"+history)
+	var actions: Array[String] = ["A : transaction suivante","A : verrouiller / deverrouiller","A : "+PAY_NAMES[0]+" 250 CR","A : "+PAY_NAMES[1]+" 150 CR","A : "+PAY_NAMES[2]+" 50 CR"]
+	var history: String = pay_history[posmod(pay_history_index,pay_history.size())] if not pay_history.is_empty() else "Aucune transaction"
+	phone_reply_label.text = phone_wrap(actions[pay_choice]+"\\n"+pay_notice+"\\n"+history)
 	if phone_battery<=0.0: phone_reply_label.text = "Batterie vide."
 	pay_portrait.visible = phone_battery>0.0
+	pay_card_visual.visible = phone_battery>0.0
 
 func pay_action() -> void:
 	if phone_battery<=0.0: return
 	if pay_choice==0:
+		pay_history_index = posmod(pay_history_index+1,maxi(1,pay_history.size()))
+		pay_refresh()
+		return
+	if pay_choice==1:
 		pay_card_locked = not pay_card_locked
 		pay_notice = "Carte verrouillee" if pay_card_locked else "Carte deverrouillee"
 		pay_save()
@@ -105,7 +118,7 @@ func pay_action() -> void:
 	elif rig.global_position.distance_to(PAY_STATION)>8.0:
 		pay_notice = "Rejoins la station service"
 	else:
-		var item := pay_choice-1
+		var item := pay_choice-2
 		var valid := false
 		if item==0 and mech_id>=0: valid = mech_charge[mech_id]<100.0
 		elif item==1 and car_id>=0: valid = car_energy[car_id]<100.0
@@ -123,13 +136,15 @@ func pay_action() -> void:
 
 func story_refresh() -> void:""")
 replace("\tbuild_ai_phone()\n","\tbuild_ai_phone()\n\tpay_build()\n")
-replace("\tphone_battery_fill.visible = ratio>0.0","\tphone_battery_fill.visible = ratio>0.0\n\tif is_instance_valid(pay_portrait):\n\t\tpay_portrait.hide()\n\t\tphone_contact_label.modulate = Color.WHITE\n\t\tif pay_screen():\n\t\t\tpay_refresh()\n\t\t\treturn")
+replace("\tphone_battery_fill.visible = ratio>0.0","\tphone_battery_fill.visible = ratio>0.0\n\tif is_instance_valid(pay_portrait):\n\t\tpay_portrait.hide()\n\t\tpay_card_visual.hide()\n\t\tphone_contact_label.modulate = Color.WHITE\n\t\tif pay_screen():\n\t\t\tpay_refresh()\n\t\t\treturn")
 replace("\tif phone_question==3:","\tif phone_question==4:\n\t\tpay_action()\n\t\treturn\n\tif phone_question==3:")
-replace("\t\t\tphone_contact = posmod(phone_contact+int(signf(axis.x)),COPILOT_NAMES.size())","\t\t\tif pay_screen(): pay_choice = posmod(pay_choice+int(signf(axis.x)),4)\n\t\t\telse: phone_contact = posmod(phone_contact+int(signf(axis.x)),COPILOT_NAMES.size())")
+replace("\t\t\tphone_contact = posmod(phone_contact+int(signf(axis.x)),COPILOT_NAMES.size())","\t\t\tif pay_screen(): pay_choice = posmod(pay_choice+int(signf(axis.x)),5)\n\t\t\telse: phone_contact = posmod(phone_contact+int(signf(axis.x)),COPILOT_NAMES.size())")
 for amount,reason in [(500,"LIVRAISON"),(750,"CONTRAT")]:
     old="city_reward += "+str(amount)
     assert s.count(old)==1
-    s=s.replace(old,old+"\n"+("\t"*3 if amount==500 else "\t"*4)+"pay_transaction("+str(amount)+',\"'+reason+'\")',1)
+    i=s.index(old)
+    indent=s[s.rfind("\n",0,i)+1:i]
+    s=s.replace(old,old+"\n"+indent+"pay_transaction("+str(amount)+',"'+reason+'")',1)
 for amount,reason in [(100,"DECOUVERTE"),(150,"ARCHIVE"),(400,"LIVRAISON"),(600,"VOL")]:
     old="world_bonus += "+str(amount)
     assert s.count(old)==1
@@ -137,7 +152,7 @@ for amount,reason in [(100,"DECOUVERTE"),(150,"ARCHIVE"),(400,"LIVRAISON"),(600,
     i=s.index(old)
     indent=s[s.rfind("\n",0,i)+1:i]
     s=s.replace(old,old+"\n"+indent+"pay_transaction("+str(amount)+',\"'+reason+'\")',1)
-replace('\t\tt += "\nGENESIS : "+STORY_TITLES[story_stage]+"\n"+world_activity_hud()','\t\tt += "\nPORTEFEUILLE : %d CR" % pay_balance\n\t\tt += "\nGENESIS : "+STORY_TITLES[story_stage]+"\n"+world_activity_hud()')
+replace('\t\tt += "\\nGENESIS : "+STORY_TITLES[story_stage]+"\\n"+world_activity_hud()','\t\tt += "\\nPORTEFEUILLE : %d CR" % pay_balance\n\t\tt += "\\nGENESIS : "+STORY_TITLES[story_stage]+"\\n"+world_activity_hud()')
 p.write_text(s)
 test=Path("game/check_startup.gd")
 t=test.read_text()
