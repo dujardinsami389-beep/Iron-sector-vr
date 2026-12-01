@@ -1,5 +1,5 @@
 from pathlib import Path
-import urllib.request, json, struct
+import urllib.request, json, struct, tempfile, subprocess, shutil
 base=Path("game")
 dest=base/"car_assets"
 dest.mkdir(exist_ok=True)
@@ -20,10 +20,27 @@ for name,path,license_path,author,license_id in assets:
         if data[:4]!=b"glTF" or len(data)<20: raise ValueError("Invalid GLB")
         n=struct.unpack_from("<I",data,12)[0]
         doc=json.loads(data[20:20+n])
-        if set(doc.get("extensionsRequired",[])) & {"KHR_mesh_quantization","EXT_meshopt_compression","KHR_draco_mesh_compression","KHR_texture_basisu"}:
-            raise ValueError("GLB needs a conversion before Godot import")
-        (dest/(name+".glb")).write_bytes(data)
-        credits.append(license_text)
+        unsupported={"KHR_mesh_quantization","EXT_meshopt_compression","KHR_draco_mesh_compression","KHR_texture_basisu"}
+        with tempfile.TemporaryDirectory() as tmp:
+            src=Path(tmp)/"source.glb"
+            converted=Path(tmp)/"converted.glb"
+            src.write_bytes(data)
+            if set(doc.get("extensionsUsed",[])+doc.get("extensionsRequired",[])) & unsupported:
+                subprocess.run(["gltf-transform","dequantize",str(src),str(converted)],check=True,timeout=120)
+                src=converted
+            resized=Path(tmp)/"resized.glb"
+            if shutil.which("gltf-transform"):
+                subprocess.run(["gltf-transform","resize",str(src),str(resized),"--width","1024","--height","1024"],check=True,timeout=120)
+                src=resized
+            data=src.read_bytes()
+            n=struct.unpack_from("<I",data,12)[0]
+            doc=json.loads(data[20:20+n])
+            if set(doc.get("extensionsUsed",[])+doc.get("extensionsRequired",[])) & unsupported:
+                raise ValueError("Unsupported extension remains: "+str(doc.get("extensionsUsed",[])))
+            if len(data)>48*1024*1024: raise ValueError("Converted asset exceeds mobile budget")
+            (dest/(name+".glb")).write_bytes(data)
+            print("CAR CONVERTED:",name,len(data))
+        credits.append(license_text+" | Converted geometry and resized textures for VR; original license retained.")
         print("CAR MODEL READY:",name)
     except Exception as e:
         print("::warning::Car model not imported: "+name+": "+str(e))
