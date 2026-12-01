@@ -50,6 +50,7 @@ on:
       - "ci/economy.py"
       - "ci/world_expansion.py"
       - "ci/region_adventures.py"
+      - "ci/armory_shop.py"
       - "assets/guns/**"
 concurrency:
   group: iron-sector-stable-test-build
@@ -143,6 +144,7 @@ jobs:
           python ci/economy.py
           python ci/world_expansion.py
           python ci/region_adventures.py
+          python ci/armory_shop.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -167,8 +169,8 @@ jobs:
           package/unique_name="com.ironsector.vr.stabletest"
           package/name="IRON SECTOR VR Stable Test"
           package/signed=true
-          version/code=52
-          version/name="0.52-region-adventures"
+          version/code=53
+          version/name="0.53-genesis-armory"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
