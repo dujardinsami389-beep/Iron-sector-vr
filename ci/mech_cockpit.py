@@ -5,6 +5,9 @@ def replace(old,new):
     global s
     if s.count(old)!=1: raise RuntimeError("Unexpected cockpit source: "+repr(old[:100]))
     s=s.replace(old,new,1)
+# Remove obsolete dashboard blocks so the new screen is not occluded.
+replace('\tbox(mech_cockpit,Vector3(0,0.92,-0.72),Vector3(1.10,0.19,0.48),black)\n','')
+replace('\tbox(mech_cockpit,Vector3(0,1.02,-0.92),Vector3(0.95,0.31,0.055),screen_mat)\n','')
 replace("var mech_status_label: Label3D","""var mech_status_label: Label3D
 var mech_percent_label: Label3D
 var mech_charge_fill: MeshInstance3D
