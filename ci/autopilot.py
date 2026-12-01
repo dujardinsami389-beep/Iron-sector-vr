@@ -136,7 +136,7 @@ func ap_ground_input(move: Vector2, delta: float) -> Vector2:
 		ap_stop("OBSTACLE | REPRISE MANUELLE")
 		car_speed = 0.0
 		return Vector2.ZERO
-	if rig.global_position.distance_to(ap_last_pos)<0.015:
+	if rig.global_position.distance_to(ap_last_pos)<0.015 and absf(wrapf(atan2(-direction.x,-direction.z)-rig.rotation.y,-PI,PI))<0.7:
 		ap_stall += delta
 	else:
 		ap_stall = 0.0
@@ -169,15 +169,26 @@ func ap_air_input(throttle: float, yaw: float, lift: float) -> Vector3:
 			var heading := wrapf(0.0-rig.rotation.y,-PI,PI)
 			ap_status = "DECOLLAGE AUTO"
 			return Vector3(0.42 if absf(heading)<0.25 else 0.0,clampf(-heading*2.0,-0.65,0.65),1.0 if absf(heading)<0.25 else 0.0)
+	if ap_destination==2: goal = Vector3(100,55,-385)
 	var flat := Vector3(goal.x-pos.x,0,goal.z-pos.z)
 	var distance := flat.length()
-	if distance<10.0 and absf(pos.y-55.0)<3.0 and flight_speed<1.0:
+	if ap_destination==2 and (ap_phase==2 or (distance<4.0 and absf(pos.y-55.0)<3.0 and flight_speed<1.0)):
+		ap_phase = 2
+		if absf(pos.x-100.0)>10.0 or absf(pos.z+445.0)>110.0:
+			ap_stop("HORS PISTE | REPRISE MANUELLE")
+			return Vector3.ZERO
+		if pos.y<0.5 and flight_speed<1.0:
+			ap_stop("ATTERRISSAGE TERMINE")
+			return Vector3.ZERO
+		ap_status = "SKY | ATTERRISSAGE AUTO"
+		return Vector3(0,0,-0.65)
+	if ap_destination!=2 and distance<10.0 and absf(pos.y-55.0)<3.0 and flight_speed<1.0:
 		ap_stop("ARRIVEE | VOL STATIONNAIRE")
 		return Vector3.ZERO
 	var angle := atan2(-flat.x,-flat.z) if distance>2.0 else rig.rotation.y
 	var error := wrapf(angle-rig.rotation.y,-PI,PI)
 	var drive := clampf(distance/45.0,0.0,0.65)*clampf(1.0-absf(error)/0.85,0.0,1.0)
-	if distance<10.0: drive = 0.0
+	if distance<(3.0 if ap_destination==2 else 10.0): drive = 0.0
 	ap_status = "SKY | CAP %s | %dm" % [AP_NAMES[ap_destination],int(distance)]
 	return Vector3(drive,clampf(-error*1.6,-0.8,0.8),clampf((55.0-pos.y)/10.0,-1.0,1.0))
 
