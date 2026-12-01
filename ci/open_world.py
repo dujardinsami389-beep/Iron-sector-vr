@@ -262,7 +262,7 @@ func update_flight(delta: float) -> bool:
 	story_update(delta)
 	return true
 
-func refresh_mech_interior() -> void:""")
+func refresh_mech_interior() -> void:''')
 replace("\tif update_dev_mode(delta): return","\tif update_flight(delta): return\n\tif update_dev_mode(delta): return")
 replace("\tupdate_city_contract(delta)\n","\tupdate_city_contract(delta)\n\tstory_update(delta)\n")
 replace('\tif not city_hint.is_empty(): t += "\\n" + city_hint','''	if net!=null and net.mode==0:
