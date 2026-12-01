@@ -27,6 +27,7 @@ on:
       - "ci/stability.py"
       - "ci/ultra_realism.py"
       - "ci/mech_cockpit.py"
+      - "ci/car_cockpit.py"
       - "assets/guns/**"
 concurrency:
   group: iron-sector-stable-test-build
@@ -89,6 +90,7 @@ jobs:
           python ci/stability.py
           python ci/ultra_realism.py
           python ci/mech_cockpit.py
+          python ci/car_cockpit.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -113,8 +115,8 @@ jobs:
           package/unique_name="com.ironsector.vr.stabletest"
           package/name="IRON SECTOR VR Stable Test"
           package/signed=true
-          version/code=29
-          version/name="0.29-mech-cockpit"
+          version/code=30
+          version/name="0.30-car-cockpit"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
