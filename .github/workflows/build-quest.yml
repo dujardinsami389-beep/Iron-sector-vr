@@ -41,6 +41,7 @@ on:
       - "ci/world_content.py"
       - "ci/vehicle_ai.py"
       - "ci/ai_phone.py"
+      - "ci/player_phone.py"
       - "assets/guns/**"
 concurrency:
   group: iron-sector-stable-test-build
@@ -72,6 +73,7 @@ jobs:
           ffmpeg -version
       - name: Prepare project
         run: |
+          python -m compileall -q ci
           unzip -q IRON_SECTOR_VR_V05.zip
           mv iron_sector_v05 game
           python ci/fix_menu.py
@@ -124,6 +126,7 @@ jobs:
           python ci/world_content.py
           python ci/vehicle_ai.py
           python ci/ai_phone.py
+          python ci/player_phone.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -148,8 +151,8 @@ jobs:
           package/unique_name="com.ironsector.vr.stabletest"
           package/name="IRON SECTOR VR Stable Test"
           package/signed=true
-          version/code=43
-          version/name="0.43-genesis-phone"
+          version/code=44
+          version/name="0.44-player-phone"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
