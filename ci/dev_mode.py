@@ -10,6 +10,7 @@ var dev_panel: Node3D
 var dev_rows: Array[Label3D] = []
 var dev_info: Label3D
 var dev_open := false
+var dev_verified_role := "player"
 var dev_hold := 0.0
 var dev_toggle_latched := false
 var dev_confirm_held := true
@@ -40,6 +41,7 @@ func dev_relocate(target: Vector3) -> void:
 	car_button_held = true
 
 func dev_action(choice: int) -> void:
+	if dev_verified_role not in ["founder", "developer"]: return
 	match choice:
 		0:
 			dev_relocate(Vector3(0,0.03,4.0))
@@ -70,7 +72,7 @@ func dev_action(choice: int) -> void:
 
 func update_dev_mode(delta: float) -> bool:
 	# Never allow test commands in release exports or a network game.
-	if not OS.is_debug_build() or lobby or net == null or net.mode != 0:
+	if dev_verified_role not in ["founder", "developer"] or not OS.is_debug_build() or lobby or net == null or net.mode != 0:
 		dev_open = false
 		if is_instance_valid(dev_panel): dev_panel.hide()
 		return false
