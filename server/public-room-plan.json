@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "status": "development_only",
+  "public_access_enabled": false,
+  "room_capacity": 24,
+  "max_test_capacity": 32,
+  "transport": {
+    "protocol": "ENet",
+    "port": 28670,
+    "public_exposure_allowed": false
+  },
+  "requirements_before_public_launch": [
+    "Dedicated server with authoritative game simulation",
+    "Authenticated player accounts and verified founder identity",
+    "Encrypted transport for private messages and calls",
+    "Server-side input and rate validation",
+    "Block, mute, report and moderation tools",
+    "Persistent account-based telephone numbers",
+    "Load tests at 8, 16, 24 and 32 players",
+    "Quest performance and bandwidth tests"
+  ],
+  "notes": "Planning configuration only. The game currently supports trusted test rooms; no public service is deployed."
+}
