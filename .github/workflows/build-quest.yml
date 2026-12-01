@@ -13,6 +13,7 @@ on:
       - "ci/environment_assets.py"
       - "ci/city_cars.py"
       - "ci/mech_v2.py"
+      - "ci/city_missions.py"
 permissions:
   contents: read
 jobs:
@@ -54,8 +55,10 @@ jobs:
           printf '%s\n' 'Loader Legs and Loader Torso: 3DAssets.dev, CC0 1.0, https://3dassets.dev/packs/mech-hangar-and-battle-frames' > game/mech_assets/CREDITS.txt
           python ci/military_assets.py
           python ci/environment_assets.py
+          npm install --global @gltf-transform/cli@4.2.1
           python ci/city_cars.py
           python ci/mech_v2.py
+          python ci/city_missions.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -80,8 +83,8 @@ jobs:
           package/unique_name="com.ironsector.vr.test"
           package/name="IRON SECTOR VR Test"
           package/signed=true
-          version/code=15
-          version/name="0.15-mech-v2"
+          version/code=16
+          version/name="0.16-city-contracts"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
