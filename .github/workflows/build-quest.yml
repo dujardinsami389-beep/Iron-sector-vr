@@ -31,6 +31,7 @@ on:
       - "ci/graphics_premium.py"
       - "ci/cinematic_city.py"
       - "ci/city_assets_expansion.py"
+      - "ci/urban_detail.py"
       - "assets/guns/**"
 concurrency:
   group: iron-sector-stable-test-build
@@ -97,6 +98,7 @@ jobs:
           python ci/graphics_premium.py
           python ci/cinematic_city.py
           python ci/city_assets_expansion.py
+          python ci/urban_detail.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -121,8 +123,8 @@ jobs:
           package/unique_name="com.ironsector.vr.stabletest"
           package/name="IRON SECTOR VR Stable Test"
           package/signed=true
-          version/code=33
-          version/name="0.33-city-assets"
+          version/code=34
+          version/name="0.34-photorealistic-world"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
