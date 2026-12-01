@@ -205,8 +205,13 @@ var cos_gun_preview: Node3D
 var cos_gun_index := 0
 var cos_gun_label := ""
 var cos_last_preview_id := -2
+var cos_gun_choice := ""
+var cos_preview_turn := 0.0
+var cos_preview_index_loaded := -1
 """.rstrip())
 replace("func cos_preview(id: int) -> void:","""func cos_gun_load_preview() -> void:
+	if cos_preview_index_loaded == cos_gun_index and is_instance_valid(cos_gun_preview): return
+	cos_preview_index_loaded = -1
 	if is_instance_valid(cos_gun_preview):
 		cos_gun_preview.queue_free()
 	cos_gun_preview = null
@@ -222,6 +227,7 @@ replace("func cos_preview(id: int) -> void:","""func cos_gun_load_preview() -> v
 	cos_gun_preview = Node3D.new()
 	cos_panel.add_child(cos_gun_preview)
 	cos_gun_preview.position = Vector3(0,-0.23,0.18)
+	cos_preview_turn = 0.0
 	cos_gun_preview.add_child(imported)
 	var bounds := AABB()
 	var found := false
@@ -239,15 +245,19 @@ replace("func cos_preview(id: int) -> void:","""func cos_gun_load_preview() -> v
 	imported.scale = Vector3.ONE*(0.68/extent)
 	imported.position = -bounds.get_center()*(0.68/extent)
 	cos_gun_adapter.bind_model(imported)
-	cos_gun_label = path.get_file().get_basename().replace("_"," ")
+	cos_preview_index_loaded = cos_gun_index
+	cos_gun_choice = GUN_ASSETS.NAMES[cos_gun_index]
+	cos_gun_label = cos_gun_choice.replace("_"," ")
 	cos_gun_preview.hide()
 
 func cos_preview(id: int) -> void:
+	if id>=0 and cos_target==0 and not is_instance_valid(cos_gun_preview): cos_gun_load_preview()
 	var show_model := id>=0 and cos_target==0 and is_instance_valid(cos_gun_preview)
 	if is_instance_valid(cos_gun_preview):
 		cos_gun_preview.visible = show_model
 	cos_swatch_mesh.visible = not show_model
 	if show_model:
+		cos_gun_preview.rotation.y = float(Time.get_ticks_msec()%24000)/24000.0*TAU if cos_motion else 0.0
 		if cos_last_preview_id != id:
 			var profile := {}
 			if id>=8:
@@ -257,7 +267,8 @@ func cos_preview(id: int) -> void:
 			cos_last_preview_id = id
 		return
 """.rstrip())
-replace("\tcos_panel.hide()\n\nfunc update_cosmetics()","\tcos_gun_load_preview()\n\tcos_panel.hide()\n\nfunc update_cosmetics()")
+replace('\tcfg.set_value("inventory","motion",cos_motion)','\tcfg.set_value("inventory","motion",cos_motion)\n\tcfg.set_value("inventory","preview_model",cos_gun_choice)')
+replace('\tcos_motion = bool(cfg.get_value("inventory","motion",true))','\tcos_motion = bool(cfg.get_value("inventory","motion",true))\n\tcos_gun_choice = str(cfg.get_value("inventory","preview_model",""))\n\tvar saved_index: int = GUN_ASSETS.NAMES.find(cos_gun_choice)\n\tcos_gun_index = maxi(0,saved_index)')
 replace("COS_NAMES.size()+5)","COS_NAMES.size()+6)") if s.count("COS_NAMES.size()+5)")==1 else None
 # The catalog adds two navigation paths using the same wrap size.
 s=s.replace("COS_NAMES.size()+5)","COS_NAMES.size()+6)")
@@ -266,6 +277,7 @@ replace("\t\tif cos_selected == 0: cos_unlock()\n\t\telif cos_selected == COS_NA
 			if not GUN_ASSETS.MODELS.is_empty():
 				cos_gun_index = posmod(cos_gun_index+1,GUN_ASSETS.MODELS.size())
 				cos_gun_load_preview()
+				cos_save()
 		elif cos_selected == COS_NAMES.size()+2:""")
 replace('\t\t\tcos_motion = not cos_motion','\t\t\tcos_motion = not cos_motion\n\t\t\tcos_last_preview_id = -2')
 replace("\t\tcos_preview(-1)\n\telif cos_selected == COS_NAMES.size()+2:","""		cos_preview(-1)
