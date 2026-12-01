@@ -99,7 +99,7 @@ replace('\tbuild_ultra_city()','''	build_ultra_city()
 	graphics_sky.sky_material = sky_mat
 	env.sky = graphics_sky
 	env.background_mode = Environment.BG_SKY
-	env.reflected_light_source = Environment.REFLECTED_SOURCE_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR''')
 replace('\tbuild_city_contracts()\n','\tbuild_city_contracts()\n\tgraphics_setup()\n')
 replace('\tleather.roughness = 0.95','\tleather.roughness = 0.89\n\tpremium_material(leather,"leather",3.0,0.65)')
