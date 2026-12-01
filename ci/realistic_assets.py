@@ -14,18 +14,38 @@ def save(url,path,magic):
     data=get(url)
     if len(data)>30*1024*1024 or not data.startswith(magic): raise ValueError("Invalid asset "+url)
     path.write_bytes(data)
+# Use actual API metadata, not guessed CDN URLs. Keep the original local art if unavailable.
+from shutil import copyfile
 for name,asset in [("asphalt","aerial_asphalt_01"),("brick","brick_wall_001"),("concrete","concrete_floor_01")]:
     try:
         meta=json.loads(get("https://api.polyhaven.com/files/"+asset))
-        for key,out in [("diff","color"),("nor_gl","normal"),("rough","roughness")]:
-            formats=meta.get(key,meta.get("diffuse" if key=="diff" else key,{})).get("1k",{})
-            f=formats.get("jpg") or formats.get("png") or {"url":f"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/{asset}/{asset}_{'diffuse' if key=='diff' else key}_1k.jpg"}
-            ext="png" if "png" in formats and "jpg" not in formats else "jpg"
-            save(f["url"],dest/(name+"_"+out+"."+ext),b"\xff\xd8" if ext=="jpg" else b"\x89PNG")
-        credits.append("Poly Haven (CC0): https://polyhaven.com/a/"+asset)
-        print("PBR imported:",asset)
     except Exception as exc:
-        print("::warning::PBR download failed for "+asset+": "+str(exc))
+        meta={}
+        print("PBR metadata unavailable for "+name+": "+str(exc))
+    for keys,out in [(("diff","diffuse","Diffuse","basecolor","albedo"),"color"),(("nor_gl","normal_gl","NormalGL"),"normal"),(("rough","roughness","Roughness"),"roughness")]:
+        loaded=False
+        for key in keys:
+            formats=meta.get(key,{}).get("1k",{})
+            for ext,magic in [("jpg",b"\xff\xd8"),("png",b"\x89PNG")]:
+                candidate=formats.get(ext,{})
+                if not isinstance(candidate,dict) or not candidate.get("url"): continue
+                try:
+                    save(candidate["url"],dest/(name+"_"+out+"."+ext),magic)
+                    loaded=True
+                    break
+                except Exception as exc:
+                    print("PBR candidate unavailable:",name,out,str(exc))
+            if loaded: break
+        if not loaded and out=="color":
+            original=base/"textures"/(name+".png")
+            if not original.is_file(): raise RuntimeError("Missing original fallback "+str(original))
+            copyfile(original,dest/(name+"_color.png"))
+            print("PBR FALLBACK:",name,"original bundled color map")
+        elif loaded:
+            credits.append("Poly Haven (CC0): https://polyhaven.com/a/"+asset+" "+out)
+            print("PBR READY:",name,out)
+        else:
+            print("PBR OPTIONAL:",name,out,"not available; use default surface properties")
 page="https://mint.gg/free-3d-models/bipedal-mech-walker"
 try:
     raw=html.unescape(get(page).decode()).replace("\\/","/")
