@@ -204,7 +204,12 @@ p.write_text(s)
 # Extend the existing phone in LAN mode without changing the AI app in solo.
 p=base/"main.gd"
 s=p.read_text()
-replace("var phone_contact := 0","""const SOCIAL_ACTIONS := ["APPELER","ACCEPTER","RACCROCHER / REFUSER","SMS : SALUT","SMS : REJOINS-MOI","SMS : BESOIN D'AIDE","SMS : BIEN RECU","SMS RECUS"]
+replace("var phone_contact := 0","""const SOCIAL_ACTIONS := ["APPELER","ACCEPTER","RACCROCHER / REFUSER","SMS : SALUT","SMS : REJOINS-MOI","SMS : BESOIN D'AIDE","SMS : BIEN RECU","SMS RECUS","ECRIRE SMS"]
+const SMS_CHARS := " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,!?-"
+var sms_edit := false
+var sms_draft := ""
+var sms_key := 0
+var sms_inbox_index := 0
 var phone_social_index := 0
 var phone_social_action := 0
 var phone_contact := 0""")
@@ -214,9 +219,14 @@ replace('\tphone_contact_label.text = COPILOT_NAMES[phone_contact]','''	if net!=
 		var target := contacts[posmod(phone_social_index,contacts.size())] if not contacts.is_empty() else 0
 		phone_contact_label.text = "MOI "+net.phone_number(multiplayer.get_unique_id())
 		phone_question_label.text = SOCIAL_ACTIONS[phone_social_action]
+		if sms_edit:
+			phone_question_label.text = "SMS | "+net.phone_number(target)
+			var key: String = SMS_CHARS.substr(sms_key,1) if sms_key<SMS_CHARS.length() else ["EFFACER","ENVOYER","ANNULER"][sms_key-SMS_CHARS.length()]
+			phone_reply_label.text = phone_wrap(sms_draft.left(100)+"\\n["+key+"] A : valider")
+			return
 		var info: String = "Vers "+net.phone_number(target)+" | "+net.phone_call_state
 		if net.phone_call_state!="LIBRE": info = net.phone_call_state+" "+net.phone_number(net.phone_remote)
-		if phone_social_action==7 and not net.phone_inbox.is_empty(): info += "\\n"+str(net.phone_inbox.back())
+		if phone_social_action==7 and not net.phone_inbox.is_empty(): info += "\\n"+str(net.phone_inbox[clampi(net.phone_inbox.size()-1-sms_inbox_index,0,net.phone_inbox.size()-1)])
 		else: info += "\\n"+net.phone_feedback
 		info += "\\nSMS non lus : "+str(net.phone_unread)
 		phone_reply_label.text = phone_wrap("Batterie vide. Recharge." if phone_battery<=0.0 else info)
@@ -227,6 +237,20 @@ replace('\tif phone_battery<=0.0 or phone_busy: return','''	if net!=null and net
 		if phone_battery<=0.0: return
 		var contacts: Array[int] = net.phone_contacts()
 		var target := contacts[posmod(phone_social_index,contacts.size())] if not contacts.is_empty() else 0
+		if sms_edit:
+			if sms_key<SMS_CHARS.length():
+				if sms_draft.length()<120: sms_draft += SMS_CHARS.substr(sms_key,1)
+			elif sms_key==SMS_CHARS.length():
+				sms_draft = sms_draft.left(maxi(0,sms_draft.length()-1))
+			elif sms_key==SMS_CHARS.length()+1:
+				if target!=0 and not sms_draft.strip_edges().is_empty():
+					net.phone_command("sms",target,sms_draft)
+					sms_draft = ""
+					sms_edit = false
+					phone_battery = maxf(0.0,phone_battery-0.2)
+			else: sms_edit = false
+			phone_refresh()
+			return
 		match phone_social_action:
 			0: net.phone_command("call",target)
 			1: net.phone_command("accept",0)
@@ -234,12 +258,20 @@ replace('\tif phone_battery<=0.0 or phone_busy: return','''	if net!=null and net
 				net.phone_command("sms",target,["Salut !","Rejoins-moi.","J'ai besoin d'aide.","Bien recu."][phone_social_action-3])
 				phone_battery = maxf(0.0,phone_battery-0.2)
 			7: net.phone_unread = 0
+			8:
+				sms_edit = true
+				sms_key = 0
 		phone_refresh()
 		return
 	if phone_battery<=0.0 or phone_busy: return''')
 replace('\t\tif absf(axis.x)>absf(axis.y):\n\t\t\tphone_contact =','''		if net.connected:
 			var contacts: Array[int] = net.phone_contacts()
-			if absf(axis.x)>absf(axis.y): phone_social_index = posmod(phone_social_index+int(signf(axis.x)),maxi(1,contacts.size()))
+			if sms_edit:
+				var step := int(signf(axis.x)) if absf(axis.x)>absf(axis.y) else -8*int(signf(axis.y))
+				sms_key = posmod(sms_key+step,SMS_CHARS.length()+3)
+			elif phone_social_action==7 and absf(axis.x)>absf(axis.y):
+				sms_inbox_index = clampi(sms_inbox_index+int(signf(axis.x)),0,maxi(0,net.phone_inbox.size()-1))
+			elif absf(axis.x)>absf(axis.y): phone_social_index = posmod(phone_social_index+int(signf(axis.x)),maxi(1,contacts.size()))
 			else: phone_social_action = posmod(phone_social_action-int(signf(axis.y)),SOCIAL_ACTIONS.size())
 		elif absf(axis.x)>absf(axis.y):
 			phone_contact =''')
@@ -271,4 +303,4 @@ t=t.replace(anchor,'''	var network = world.get("net")
 	print("SOCIAL PHONE TEST OK: phone network API exists; multi-peer test required")
 '''+anchor,1)
 test.write_text(t)
-print("PLAYER PHONE: host-assigned session numbers, 4 preset SMS, call consent, targeted audio relay and bounded inbox; trusted LAN only")
+print("PLAYER PHONE: host-assigned session numbers, 4 preset SMS and custom text composer, call consent, targeted audio relay and bounded inbox; trusted LAN only")
