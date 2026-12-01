@@ -6,12 +6,14 @@ def replace(old,new):
     if s.count(old)!=1: raise RuntimeError("Open world anchor: "+repr(old[:100]))
     s=s.replace(old,new,1)
 replace("var mech_screen_phase := 0.0","""var mech_screen_phase := 0.0
-const WORLD_LIMIT := 295.0
+const WORLD_WIDTH := 600.0
+const WORLD_DEPTH := 745.0
+const WORLD_LIMIT := WORLD_WIDTH/2.0-0.5
 const WORLD_NORTH := -725.0
-const WORLD_SOUTH := 20.0
+const WORLD_SOUTH := WORLD_NORTH+WORLD_DEPTH
 const AIRFIELD := Vector3(100,0,-445)
-const AIR_PARK := Vector3(80,0,-445)
-const STORY_POINTS := [Vector3(0,0,-141),Vector3(-100,0,-245),Vector3(80,0,-445),Vector3(0,55,-620),Vector3(80,0,-445)]
+const AIR_PARK := Vector3(100,0.12,-330)
+const STORY_POINTS := [Vector3(0,0,-141),Vector3(-100,0,-245),Vector3(100,0,-330),Vector3(0,55,-620),Vector3(100,0,-330)]
 const STORY_TITLES := ["01 | CONTACT ECHO","02 | RELAIS INDUSTRIEL","03 | AERODROME","04 | SURVOL GENESIS","05 | RETOUR A LA BASE","GENESIS | EXPLORATION LIBRE"]
 var story_stage := 0
 var story_beacons: Array[Node3D] = []
@@ -43,7 +45,7 @@ replace('func refresh_mech_interior() -> void:','''func build_open_world() -> vo
 	var glass := material(Color("405c6a"),0.5)
 	var glow := material(Color("70e8dc"),0.0,0.8)
 	# Connected planar terrain with scenic hills outside roads; no terrain streaming yet.
-	solid(Vector3(0,-0.36,-355),Vector3(600,0.60,750),earth)
+	solid(Vector3(0,-0.36,(WORLD_NORTH+WORLD_SOUTH)*0.5),Vector3(WORLD_WIDTH,0.60,WORLD_DEPTH),earth)
 	solid(Vector3(0,-0.09,-425),Vector3(15,0.18,598),asphalt)
 	for x in [-100.0,90.0]:
 		solid(Vector3(x,-0.09,-345),Vector3(14,0.18,230),asphalt)
@@ -65,6 +67,7 @@ replace('func refresh_mech_interior() -> void:','''func build_open_world() -> vo
 	# Airfield, 240 metre arcade runway, connected taxiway and open hangars.
 	solid(Vector3(100,-0.08,-445),Vector3(27,0.16,240),asphalt)
 	box(self,Vector3(85,0.015,-445),Vector3(24,0.028,14),concrete)
+	solid(Vector3(50,-0.09,-330),Vector3(100,0.18,12),asphalt)
 	var runway_marks: Array[Transform3D] = []
 	for z in range(-555,-326,10):
 		ultra_piece(runway_marks,Vector3(100,0.015,float(z)),Vector3(0.3,0.018,5.0))
@@ -96,8 +99,8 @@ replace('func refresh_mech_interior() -> void:','''func build_open_world() -> vo
 			ultra_piece(crowns,Vector3(x,3.0,z),Vector3(2.2,3.0,2.2))
 	ultra_batch(trunks,trunk_mat)
 	ultra_batch(crowns,tree_mat)
-	for item in [[Vector3(0,3,-143),"NOVA CITY | SORTIE SUD"],[Vector3(-100,3,-245),"ZONE INDUSTRIELLE"],[Vector3(80,3,-439),"AERODROME | A : PILOTER"],[Vector3(0,3,-600),"VALLEE GENESIS"]]:
-		var tag := sign3d(self,item[0],item[1],0.007)
+	for item in [[Vector3(0,3,-143),"NOVA CITY | ROUTE GENESIS"],[Vector3(-100,3,-245),"ZONE INDUSTRIELLE"],[Vector3(100,3,-324),"AERODROME | A : PILOTER"],[Vector3(0,3,-600),"VALLEE GENESIS"]]:
+		var tag := sign3d(self,Vector3(item[0]),str(item[1]),0.007)
 		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	for i in range(STORY_POINTS.size()):
 		var beacon := Node3D.new()
@@ -212,21 +215,21 @@ func flight_step(delta: float, throttle: float, yaw: float, lift: float) -> void
 	flight_speed = move_toward(flight_speed,clampf(throttle,0.0,1.0)*28.0,dt*9.0)
 	rig.rotate_y(-yaw*dt*0.7)
 	var p := rig.global_position
-	var airborne := p.y>0.2
+	var airborne := p.y>0.25
 	var v := -rig.global_basis.z*flight_speed
 	# Deliberately arcade controls; head remains level for VR comfort.
 	var climb := lift*7.5 if flight_speed>6.0 or airborne else 0.0
 	p += Vector3(v.x,climb,v.z)*dt
 	p.x = clampf(p.x,-WORLD_LIMIT,WORLD_LIMIT)
-	p.z = clampf(p.z,WORLD_NORTH,WORLD_SOUTH)
+	p.z = clampf(p.z,WORLD_NORTH+0.5,WORLD_SOUTH-0.5)
 	var runway := absf(p.x-100.0)<13.0 and absf(p.z+445.0)<119.0
 	var taxi := absf(p.x-85.0)<14.0 and absf(p.z+445.0)<7.0
-	var min_alt := 0.12 if runway or taxi else (36.0 if airborne or flight_speed>6.0 else 0.12)
+	var min_alt := 0.12 if runway or taxi else 36.0
 	# Only allow departure from the runway corridor and landing in the airfield.
 	if not runway and not taxi and p.y<36.0:
 		p.x = rig.global_position.x
 		p.z = rig.global_position.z
-		min_alt = 0.12
+		min_alt = 0.12 if rig.global_position.y<36.0 else 36.0
 	p.y = clampf(p.y,min_alt,145.0)
 	rig.global_position = p
 	rig.velocity = Vector3.ZERO
@@ -268,7 +271,7 @@ replace('\tif not city_hint.is_empty(): t += "\\n" + city_hint','''	if net!=null
 		if flight_active: t += "\\n"+flight_status
 	if not city_hint.is_empty() and not flight_active: t += "\\n" + city_hint''')
 # Keep player on the terrain, without altering flight mode.
-replace("\trig.move_and_slide()\n","\trig.move_and_slide()\n\tif net.mode==0:\n\t\trig.global_position.x = clampf(rig.global_position.x,-WORLD_LIMIT,WORLD_LIMIT)\n\t\trig.global_position.z = clampf(rig.global_position.z,WORLD_NORTH,WORLD_SOUTH)\n")
+replace("\trig.move_and_slide()\n","\trig.move_and_slide()\n\tif net.mode==0:\n\t\trig.global_position.x = clampf(rig.global_position.x,-WORLD_LIMIT,WORLD_LIMIT)\n\t\trig.global_position.z = clampf(rig.global_position.z,WORLD_NORTH+0.5,WORLD_SOUTH-0.5)\n")
 p.write_text(s)
 test=Path("game/check_startup.gd")
 t=test.read_text()
@@ -283,4 +286,4 @@ t=t.replace(anchor,'''	var aircraft = world.get("flight_model")
 	print("OPEN WORLD TEST OK: aircraft, cockpit, 5 story checkpoints")
 '''+anchor,1)
 test.write_text(t)
-print("OPEN WORLD: connected 600 x 750 m region, industrial district, airfield, arcade aircraft and persistent chapter progression")
+print("OPEN WORLD: connected 600 x 745 m region, industrial district, airfield, arcade aircraft and persistent chapter progression")
