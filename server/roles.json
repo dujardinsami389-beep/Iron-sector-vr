@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "default_role": "player",
+  "accounts": [
+    {
+      "display_name": "@tamerelachienne",
+      "role": "founder",
+      "meta_user_id": null,
+      "status": "pending_verified_identity"
+    }
+  ],
+  "permissions": {
+    "founder": [
+      "dev_tools",
+      "manage_roles"
+    ],
+    "developer": [
+      "dev_tools"
+    ],
+    "player": []
+  }
+}
