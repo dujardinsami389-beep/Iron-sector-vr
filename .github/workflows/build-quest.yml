@@ -35,6 +35,7 @@ on:
       - "ci/mech_media.py"
       - "ci/mech_video.py"
       - "ci/mech_controls.py"
+      - "ci/mech_buttons.py"
       - "assets/guns/**"
 concurrency:
   group: iron-sector-stable-test-build
@@ -57,6 +58,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Install video encoder
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version
       - name: Prepare project
         run: |
           unzip -q IRON_SECTOR_VR_V05.zip
@@ -105,6 +113,7 @@ jobs:
           python ci/mech_media.py
           python ci/mech_video.py
           python ci/mech_controls.py
+          python ci/mech_buttons.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -129,8 +138,8 @@ jobs:
           package/unique_name="com.ironsector.vr.stabletest"
           package/name="IRON SECTOR VR Stable Test"
           package/signed=true
-          version/code=37
-          version/name="0.37-mech-controls"
+          version/code=38
+          version/name="0.38-interactive-cockpit"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
