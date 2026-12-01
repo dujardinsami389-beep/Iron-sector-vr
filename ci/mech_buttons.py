@@ -73,12 +73,12 @@ func update_mech_buttons(delta: float) -> void:
 	var x := left.is_button_pressed(&"ax_button") if xr_mode else Input.is_physical_key_pressed(KEY_H)
 	var y := left.is_button_pressed(&"by_button") if xr_mode else Input.is_physical_key_pressed(KEY_M)
 	var a := right.is_button_pressed(&"ax_button") if xr_mode else Input.is_physical_key_pressed(KEY_ENTER)
-	var active := mech_id>=0 and not lobby and not finished and net!=null and net.mode==0
+	var active: bool = mech_id>=0 and not lobby and not finished and net!=null and net.mode==0
 	if active and x and not mech_x_held and not media_open and mech_charge[mech_id]>0.0:
 		mech_lights_on = not mech_lights_on
 	mech_x_held = x
 	if not active: mech_lights_on = false
-	var powered := active and mech_charge[mech_id]>0.0
+	var powered: bool = active and mech_charge[mech_id]>0.0
 	mech_headlamp.visible = powered and mech_lights_on
 	animate_mech_buttons(delta,x,y,a,active)
 	if not active: return
