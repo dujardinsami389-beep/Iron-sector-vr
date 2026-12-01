@@ -66,6 +66,24 @@ except Exception as e:
     imported=[]
     print("::warning::Hidden Alley catalog unavailable:",str(e))
 (base/"hidden_alley_catalog.gd").write_text("extends RefCounted\nconst MODELS := "+json.dumps(imported)+"\n")
+# Curated photoreal additions: bounded per-model and total storage.
+detail_slugs=["fire_hydrant","water_manhole_cover","utility_box_01","industrial_storage_cart","modular_fire_escape","modular_urban_apartments_facade","modular_factory_facade","concrete_road_barrier_02"]
+detail_ready=[]
+detail_bytes=0
+for slug in detail_slugs:
+    if detail_bytes>=65*1024*1024: break
+    if not (dest/slug/"model.gltf").is_file(): model(slug)
+    folder=dest/slug
+    if (folder/"model.gltf").is_file():
+        cost=sum(f.stat().st_size for f in folder.rglob("*") if f.is_file())
+        if cost>24*1024*1024 or detail_bytes+cost>65*1024*1024:
+            shutil.rmtree(folder,ignore_errors=True)
+            print("::warning::Asset over VR storage budget: "+slug)
+            continue
+        detail_bytes+=cost
+        detail_ready.append(slug)
+(base/"urban_detail_catalog.gd").write_text("extends RefCounted\nconst MODELS := "+json.dumps(detail_ready)+"\n")
+print("URBAN DETAIL READY:",len(detail_ready),"of",len(detail_slugs),"models",detail_bytes,"bytes")
 for name,slug in [("asphalt","asphalt_01"),("concrete","concrete_pavement")]:
     try:
         meta=json.loads(get("https://api.polyhaven.com/files/"+slug))
