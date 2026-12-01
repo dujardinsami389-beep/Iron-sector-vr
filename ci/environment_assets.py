@@ -42,7 +42,7 @@ def model(slug):
     except Exception as e:
         shutil.rmtree(folder,ignore_errors=True)
         print("::warning::Environment model unavailable "+slug+": "+str(e))
-for slug in ["wooden_military_crate","old_military_crate","industrial_plastic_container","portable_generator","medical_box","portable_searchlight","barrel_03","metal_tool_chest","hand_truck"]:
+for slug in ["wooden_military_crate","old_military_crate","industrial_plastic_container","portable_generator","medical_box","portable_searchlight","barrel_03","metal_tool_chest","hand_truck","street_lamp_01","utility_box_02","painted_wooden_bench","planter_box_01","industrial_wall_sconce"]:
     model(slug)
 for name,slug in [("asphalt","asphalt_01"),("concrete","concrete_pavement")]:
     try:
