@@ -182,7 +182,7 @@ func phone_reset() -> void:
 	phone_unread = 0
 	phone_remote = 0
 	phone_call_state = "LIBRE"
-	phone_feedback = """"")
+	phone_feedback = String()""")
 replace("\tmultiplayer.peer_disconnected.connect(_remove_peer)","\tmultiplayer.peer_disconnected.connect(_remove_peer)\n\tmultiplayer.peer_connected.connect(phone_join)")
 replace('\t\tmessage = "COOP / HOTE"','\t\tmessage = "COOP / HOTE"\n\t\tphone_join(1)')
 replace("\tconnected = false\n\twaiting = false\n\tfor id in avatars.keys()","\tconnected = false\n\twaiting = false\n\tphone_reset()\n\tfor id in avatars.keys()")
