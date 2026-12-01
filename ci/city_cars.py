@@ -155,8 +155,10 @@ func leave_city_car() -> void:
 	car_speed = 0.0
 
 func update_city_car(delta: float) -> void:
-	if net.mode != 0 or mech_id >= 0 or finished: return
 	var pressed := right.is_button_pressed(&"ax_button") if xr_mode else Input.is_physical_key_pressed(KEY_E)
+	if net.mode != 0 or mech_id >= 0 or finished:
+		car_button_held = pressed
+		return
 	var near := -1
 	for i in range(city_cars.size()):
 		if mech_distance(rig.global_position,city_cars[i].global_position) < 3.0:
@@ -165,6 +167,7 @@ func update_city_car(delta: float) -> void:
 	if pressed and not car_button_held:
 		if car_id >= 0:
 			leave_city_car()
+			mech_a_held = true
 		elif near >= 0:
 			car_id = near
 			car_original_height = origin.position.y
@@ -200,7 +203,7 @@ func update_city_car(delta: float) -> void:
 		update_hud()
 
 func build_world() -> void:""")
-replace("	mech_input(delta)\n","	update_city_car(delta)\n	if car_id < 0: mech_input(delta)\n")
+replace("	mech_input(delta)\n","	update_city_car(delta)\n	if car_id < 0: mech_input(delta)\n\telse: mech_a_held = car_button_held\n")
 replace("	rig.velocity = direction*mech_drive(delta,direction)\n","""	if car_id >= 0:
 		car_speed = move_toward(car_speed,move.y*9.0,delta*5.0)
 		if absf(car_speed)>0.3: rig.rotate_y(-move.x*delta*0.85)
