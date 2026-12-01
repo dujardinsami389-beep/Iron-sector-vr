@@ -22,6 +22,8 @@ on:
       - "ci/cosmetic_events.py"
       - "ci/animated_collection.py"
       - "ci/animated_catalog_100.py"
+      - "ci/gun_skin_adapter.py"
+      - "assets/guns/**"
 permissions:
   contents: read
 jobs:
@@ -75,6 +77,7 @@ jobs:
           python ci/cosmetic_events.py
           python ci/animated_collection.py
           python ci/animated_catalog_100.py
+          python ci/gun_skin_adapter.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -99,8 +102,8 @@ jobs:
           package/unique_name="com.ironsector.vr.test"
           package/name="IRON SECTOR VR Test"
           package/signed=true
-          version/code=24
-          version/name="0.24-100-animated-skins"
+          version/code=25
+          version/name="0.25-pbr-gun-skins"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
