@@ -15,6 +15,7 @@ on:
       - "ci/mech_v2.py"
       - "ci/city_missions.py"
       - "ci/dev_mode.py"
+      - "ci/owner_badge.py"
 permissions:
   contents: read
 jobs:
@@ -61,6 +62,7 @@ jobs:
           python ci/mech_v2.py
           python ci/city_missions.py
           python ci/dev_mode.py
+          python ci/owner_badge.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -85,8 +87,8 @@ jobs:
           package/unique_name="com.ironsector.vr.test"
           package/name="IRON SECTOR VR Test"
           package/signed=true
-          version/code=17
-          version/name="0.17-dev-mode"
+          version/code=18
+          version/name="0.18-owner-badge"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
