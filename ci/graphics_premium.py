@@ -9,7 +9,7 @@ def write_png(path,data):
     def chunk(tag,body):
         return struct.pack(">I",len(body))+tag+body+struct.pack(">I",zlib.crc32(tag+body)&0xffffffff)
     rows=b"".join(b"\0"+data[i*n*3:(i+1)*n*3] for i in range(n))
-    path.write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",n,n,8,2,0,0))+chunk(b"IDAT",zlib.compress(rows,6))+chunk(b"IEND",b""))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",n,n,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(rows,6))+chunk(b"IEND",b""))
 rng=random.Random(310)
 for kind in ["leather","carbon","brushed"]:
     color=bytearray();normal=bytearray()
