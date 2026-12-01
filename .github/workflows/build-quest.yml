@@ -25,6 +25,7 @@ on:
       - "ci/gun_skin_adapter.py"
       - "ci/check_cosmetics.py"
       - "ci/stability.py"
+      - "ci/ultra_realism.py"
       - "assets/guns/**"
 concurrency:
   group: iron-sector-stable-test-build
@@ -85,6 +86,7 @@ jobs:
           python ci/gun_skin_adapter.py
           python ci/check_cosmetics.py
           python ci/stability.py
+          python ci/ultra_realism.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -109,8 +111,8 @@ jobs:
           package/unique_name="com.ironsector.vr.stabletest"
           package/name="IRON SECTOR VR Stable Test"
           package/signed=true
-          version/code=27
-          version/name="0.27-stability"
+          version/code=28
+          version/name="0.28-ultra-realism"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
