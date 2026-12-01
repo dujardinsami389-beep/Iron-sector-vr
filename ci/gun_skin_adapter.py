@@ -8,29 +8,89 @@ def replace(old,new):
     if s.count(old)!=1: raise RuntimeError("Unexpected source: "+repr(old[:100]))
     s=s.replace(old,new,1)
 
-# Optional licensed GLBs supplied by the project owner. No guessed download URLs.
+# Validate and optimize owner-provided GLB packs; retain original if simplification fails.
+from hashlib import sha256
+import re, subprocess, tempfile
 dest=base/"gun_assets"
 dest.mkdir(exist_ok=True)
 paths=[]
-def stage(name,data):
-    if len(data)<12 or len(data)>30*1024*1024 or data[:4]!=b"glTF": return
+report=[]
+seen=set()
+names=set()
+def inspect(data):
+    if len(data)<20 or len(data)>30*1024*1024 or data[:4]!=b"glTF":
+        raise ValueError("Invalid GLB header")
     version,length=struct.unpack_from("<II",data,4)
-    if version!=2 or length!=len(data): return
-    target=dest/f"{len(paths):03d}_{Path(name).stem[:70]}.glb"
+    if version!=2 or length!=len(data): raise ValueError("Invalid GLB size/version")
+    n,kind=struct.unpack_from("<I4s",data,12)
+    if kind!=b"JSON" or 20+n>len(data): raise ValueError("Invalid GLB JSON")
+    doc=json.loads(data[20:20+n])
+    if any("uri" in entry and not str(entry["uri"]).startswith("data:") for key in ["images","buffers"] for entry in doc.get(key,[])):
+        raise ValueError("External resource not permitted")
+    if set(doc.get("extensionsRequired",[])) & {"KHR_draco_mesh_compression","EXT_meshopt_compression","KHR_mesh_quantization","KHR_texture_basisu"}:
+        raise ValueError("Unsupported compressed GLB")
+    triangles=0
+    textured=False
+    for mesh in doc.get("meshes",[]):
+        for prim in mesh.get("primitives",[]):
+            if prim.get("mode",4)!=4: continue
+            idx=prim.get("indices",prim.get("attributes",{}).get("POSITION"))
+            if idx is not None: triangles+=doc["accessors"][idx]["count"]//3
+            mat_idx=prim.get("material")
+            if mat_idx is not None:
+                pbr=doc["materials"][mat_idx].get("pbrMetallicRoughness",{})
+                textured |= "TEXCOORD_0" in prim.get("attributes",{}) and "baseColorTexture" in pbr
+    if triangles<=0 or not textured: raise ValueError("Model has no textured triangle surface")
+    return triangles,len(doc.get("images",[]))
+def stage(name,data):
+    if len(paths)>=50: return
+    stem=re.sub(r"[^a-zA-Z0-9_-]+","_",Path(name).stem)[:70]
+    digest=sha256(data).hexdigest()
+    if digest in seen or stem in names: return
+    try:
+        before,images=inspect(data)
+    except Exception as e:
+        print("::warning::Rejected GLB "+stem+": "+str(e))
+        return
+    seen.add(digest); names.add(stem)
+    target=dest/f"{len(paths):03d}_{stem}.glb"
+    after=before
+    if before>16000 and shutil.which("gltf-transform"):
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                src=Path(td)/"input.glb"
+                out=Path(td)/"output.glb"
+                src.write_bytes(data)
+                subprocess.run(["gltf-transform","simplify",str(src),str(out),"--ratio","0.35","--error","0.005"],check=True,timeout=60,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+                simplified=out.read_bytes()
+                count,new_images=inspect(simplified)
+                if 0<count<before and new_images>=images:
+                    data=simplified
+                    after=count
+        except Exception as e:
+            print("::warning::LOD simplification unavailable for "+stem+"; original retained: "+str(e)[:160])
     target.write_bytes(data)
     paths.append("res://gun_assets/"+target.name)
+    report.append({"id":len(paths)-1,"name":stem,"source_sha256":digest,"triangles_before":before,"triangles_after":after,"bytes":len(data)})
+    print(f"GUN ASSET READY {stem}: {before} -> {after} triangles")
 source=Path("assets/guns")
 if source.exists():
     for path in sorted(source.rglob("*.glb")):
         if len(paths)>=50: break
         if path.stat().st_size<=30*1024*1024: stage(path.name,path.read_bytes())
-    for path in sorted(source.glob("*_low.zip")):
-        with zipfile.ZipFile(path) as z:
-            for info in z.infolist():
-                if len(paths)>=50: break
-                if info.filename.lower().endswith(".glb") and info.file_size<=30*1024*1024:
-                    stage(info.filename,z.read(info))
-(base/"gun_asset_manifest.gd").write_text("extends RefCounted\nconst MODELS := "+json.dumps(paths)+"\n")
+    for path in sorted(source.glob("*.zip")):
+        if len(paths)>=50: break
+        try:
+            with zipfile.ZipFile(path) as z:
+                for info in z.infolist():
+                    if len(paths)>=50: break
+                    if info.filename.lower().endswith(".glb") and info.file_size<=30*1024*1024:
+                        stage(info.filename,z.read(info))
+        except (OSError,zipfile.BadZipFile) as e:
+            print("::warning::Cannot read "+path.name+": "+str(e))
+(base/"gun_asset_manifest.gd").write_text("extends RefCounted\nconst MODELS := "+json.dumps(paths)+"\nconst NAMES := "+json.dumps([r["name"] for r in report])+"\n")
+(base/"gun_assets"/"import_report.json").write_text(json.dumps({"count":len(paths),"expected":50,"models":report},indent=2))
+if len(paths)<50: print(f"::warning::Arsenal assets incomplete: {len(paths)}/50 staged; keep fallback visual.")
 
 # Reuse all 100 animated profiles, but keep the imported model's texture detail.
 shader=(base/"cosmetic_flow.gdshader").read_text()
