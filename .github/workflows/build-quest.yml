@@ -39,6 +39,7 @@ on:
       - "ci/mech_rgb.py"
       - "ci/open_world.py"
       - "ci/world_content.py"
+      - "ci/vehicle_ai.py"
       - "assets/guns/**"
 concurrency:
   group: iron-sector-stable-test-build
@@ -120,6 +121,7 @@ jobs:
           python ci/mech_rgb.py
           python ci/open_world.py
           python ci/world_content.py
+          python ci/vehicle_ai.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -144,8 +146,8 @@ jobs:
           package/unique_name="com.ironsector.vr.stabletest"
           package/name="IRON SECTOR VR Stable Test"
           package/signed=true
-          version/code=41
-          version/name="0.41-genesis-exploration"
+          version/code=42
+          version/name="0.42-vehicle-ai"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
