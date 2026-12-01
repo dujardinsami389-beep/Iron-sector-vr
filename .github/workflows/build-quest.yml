@@ -43,6 +43,7 @@ on:
       - "ci/ai_phone.py"
       - "ci/player_phone.py"
       - "ci/large_rooms.py"
+      - "ci/premium_menu.py"
       - "assets/guns/**"
 concurrency:
   group: iron-sector-stable-test-build
@@ -129,6 +130,7 @@ jobs:
           python ci/ai_phone.py
           python ci/player_phone.py
           python ci/large_rooms.py
+          python ci/premium_menu.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -153,8 +155,8 @@ jobs:
           package/unique_name="com.ironsector.vr.stabletest"
           package/name="IRON SECTOR VR Stable Test"
           package/signed=true
-          version/code=45
-          version/name="0.45-large-rooms"
+          version/code=46
+          version/name="0.46-premium-menu"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
