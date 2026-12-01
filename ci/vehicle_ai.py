@@ -29,7 +29,7 @@ func vehicle_ai_context() -> String:
 	elif car_id>=0: energy = int(car_energy[car_id])
 	var altitude := int(rig.global_position.y)
 	var speed := int(flight_speed*3.6) if flight_active else int(rig.velocity.length()*3.6)
-	var objective := STORY_TITLES[story_stage]
+	var objective: String = STORY_TITLES[story_stage]
 	return "ROLE=%d|%s | Vitesse %d km/h | Energie %s | Altitude %d m | Objectif %s | Archives %d/6" % [id,COPILOT_NAMES[id],speed,"non mesuree" if flight_active else str(energy)+"%",altitude,objective,world_archives.size()]
 
 func vehicle_ai_tip(id: int) -> String:
