@@ -56,6 +56,7 @@ on:
       - "ci/adaptive_graphics.py"
       - "ci/diegetic_ammo.py"
       - "ci/immersion_plus.py"
+      - "ci/game_modes.py"
       - "assets/guns/**"
 concurrency:
   group: iron-sector-stable-test-build
@@ -155,6 +156,7 @@ jobs:
           python ci/adaptive_graphics.py
           python ci/diegetic_ammo.py
           python ci/immersion_plus.py
+          python ci/game_modes.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -179,8 +181,8 @@ jobs:
           package/unique_name="com.ironsector.vr.stabletest"
           package/name="IRON SECTOR VR Stable Test"
           package/signed=true
-          version/code=58
-          version/name="0.58-immersion-plus"
+          version/code=59
+          version/name="0.59-open-world-driving"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
@@ -278,21 +280,21 @@ jobs:
           name: IRON-SECTOR-VR-test
           path: output/IRON-SECTOR-VR-test.apk
           if-no-files-found: error
-      - name: Publish verified V0.58 APK to Releases
+      - name: Publish verified V0.59 APK to Releases
         continue-on-error: true
         if: success() && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          cp output/IRON-SECTOR-VR-test.apk output/IRON-SECTOR-VR-v0.58.apk
+          cp output/IRON-SECTOR-VR-test.apk output/IRON-SECTOR-VR-v0.59.apk
           cd output
-          sha256sum IRON-SECTOR-VR-v0.58.apk > SHA256SUMS.txt
-          if gh release view v0.58 >/dev/null 2>&1; then
+          sha256sum IRON-SECTOR-VR-v0.59.apk > SHA256SUMS.txt
+          if gh release view v0.59 >/dev/null 2>&1; then
             echo "Release already exists; APK is not overwritten"
             exit 0
           fi
-          gh release create v0.58 IRON-SECTOR-VR-v0.58.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "IRON SECTOR VR v0.58 - Immersion Plus" --notes "Signed Quest ARM64 test APK. Build and automated startup tests passed; visual quality and performance on headset are not yet verified." --prerelease --latest=false
+          gh release create v0.59 IRON-SECTOR-VR-v0.59.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "IRON SECTOR VR v0.59 - Open World and Driving" --notes "Signed Quest ARM64 test APK. Build and automated startup tests passed; visual quality and performance on headset are not yet verified." --prerelease --latest=false
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
