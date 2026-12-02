@@ -1,0 +1,35 @@
+name: Publish verified Quest V0.54 APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v054.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download successful V0.54 APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46909617152
+          name: IRON-SECTOR-VR-test
+          path: output
+      - name: Publish direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test -s output/IRON-SECTOR-VR-test.apk
+          mv output/IRON-SECTOR-VR-test.apk output/IRON-SECTOR-VR-v0.54.apk
+          cd output
+          sha256sum IRON-SECTOR-VR-v0.54.apk > SHA256SUMS.txt
+          if gh release view v0.54 >/dev/null 2>&1; then
+            echo "Release already exists; refusing to replace existing APK"
+            exit 0
+          fi
+          gh release create v0.54 IRON-SECTOR-VR-v0.54.apk SHA256SUMS.txt --target 1537fb964812da294ad458f1ba040995455fa62d --title "IRON SECTOR VR v0.54 - Sunset Boulevard" --notes "Quest ARM64 test APK, previously built and signature-checked in run 46909617152. Experimental build; headset performance not verified." --prerelease --latest=false
