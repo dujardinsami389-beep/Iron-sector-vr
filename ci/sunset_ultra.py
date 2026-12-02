@@ -215,6 +215,22 @@ func sunset_signal_update(delta: float) -> void:
 func sunset_tick""")
 replace("\tsunset_details.visible = graphics_quality>=1\n\tif graphics_quality<1: return","\tsunset_details.visible = graphics_quality>=1\n\tif is_instance_valid(sunset_ultra_detail): sunset_ultra_detail.visible = graphics_quality==2\n\tif graphics_quality<1: return\n\tsunset_signal_update(delta)")
 replace("\t\tif not blocked:\n\t\t\tcar.position.z += direction*delta*(5.0+float(i%3))","\t\tfor junction in SUNSET_JUNCTIONS:\n\t\t\tvar distance: float = (float(junction)-car.position.z)*direction\n\t\t\tif sunset_signal_red and distance>3.0 and distance<12.0: blocked = true\n\t\tif not blocked:\n\t\t\tcar.position.z += direction*delta*(5.0+float(i%3))")
+# V0.55 final quality pass: increase palm silhouettes, add distance budgets and traffic spacing.
+replace("\tfor leaf in range(10):\n\t\tvar angle := TAU*float(leaf)/10.0","\tfor leaf in range(18):\n\t\tvar angle := TAU*float(leaf)/18.0")
+replace("\t\tfor seg in range(7):\n\t\t\tvar t0 := float(seg)/7.0\n\t\t\tvar t1 := float(seg+1)/7.0","\t\tfor seg in range(12):\n\t\t\tvar t0 := float(seg)/12.0\n\t\t\tvar t1 := float(seg+1)/12.0")
+replace("\t\t\tvar w0 := sin(t0*PI)*0.42\n\t\t\tvar w1 := sin(t1*PI)*0.42","\t\t\tvar w0 := sin(t0*PI)*0.34\n\t\t\tvar w1 := sin(t1*PI)*0.34")
+replace("\t\tvar car := sunset_cars[i]\n\t\tvar direction", "\t\tvar car := sunset_cars[i]\n\t\tcar.visible = car.global_position.distance_to(rig.global_position)<(230.0 if graphics_quality==2 else 115.0)\n\t\tvar direction")
+replace("\t\tfor junction in SUNSET_JUNCTIONS:\n", """		for other_index in range(sunset_cars.size()):
+			if other_index==i or other_index%2!=i%2: continue
+			var other: Node3D = sunset_cars[other_index]
+			var gap: float = fposmod((other.position.z-car.position.z)*direction, SUNSET_SOUTH-SUNSET_NORTH-6.0)
+			if gap>0.0 and gap<8.5: blocked = true
+		for junction in SUNSET_JUNCTIONS:
+""")
+replace("\t\tperson.visible = person.position.distance_to(rig.global_position)<100.0","\t\tperson.visible = person.position.distance_to(rig.global_position)<(120.0 if graphics_quality==2 else 65.0)")
+replace("\t\t\t\tvar active := (name=="," \t\t\t\tvar active: bool = (name==".lstrip(" "))
+# Enable local close-range street props in High as well as Ultra, with fewer distant actors.
+replace("sunset_ultra_detail.visible = graphics_quality==2","sunset_ultra_detail.visible = graphics_quality>=1")
 p.write_text(s)
 test=base/"check_startup.gd"
 t=test.read_text()
