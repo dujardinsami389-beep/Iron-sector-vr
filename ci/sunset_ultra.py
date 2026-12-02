@@ -143,22 +143,22 @@ func build_sunset_ultra_detail() -> void:
 		for side in [-1,1]:
 			var x := float(side)*9.1
 			ultra_piece(stripes,Vector3(float(side)*4.3,0.048,float(z)+float(side)*5.8),Vector3(8.1,0.01,0.27))
-			var signal := Node3D.new()
-			signal.name = "Signal_%d_%d" % [int(z),side]
-			sunset_ultra_detail.add_child(signal)
-			signal.position = Vector3(x,0.15,float(z)+float(side)*6.7)
-			box(signal,Vector3(0,2.1,0),Vector3(0.12,4.2,0.12),steel)
-			box(signal,Vector3(-float(side)*2.1,4.1,0),Vector3(4.2,0.12,0.12),steel)
-			box(signal,Vector3(-float(side)*4.0,3.67,0),Vector3(0.36,0.92,0.30),dark)
+			var traffic_signal := Node3D.new()
+			traffic_signal.name = "Signal_%d_%d" % [int(z),side]
+			sunset_ultra_detail.add_child(traffic_signal)
+			traffic_signal.position = Vector3(x,0.15,float(z)+float(side)*6.7)
+			box(traffic_signal,Vector3(0,2.1,0),Vector3(0.12,4.2,0.12),steel)
+			box(traffic_signal,Vector3(-float(side)*2.1,4.1,0),Vector3(4.2,0.12,0.12),steel)
+			box(traffic_signal,Vector3(-float(side)*4.0,3.67,0),Vector3(0.36,0.92,0.30),dark)
 			for k in range(3):
 				var lamp_mat := material([Color("ff3725"),Color("f7c440"),Color("39f19b")][k],0.0,0.0)
 				lamp_mat.emission_enabled = true
 				lamp_mat.emission = lamp_mat.albedo_color
 				lamp_mat.emission_energy_multiplier = 0.05
-				var light := rounded_visual(signal,Vector3(-float(side)*4.0,3.97-float(k)*0.29,0.17),Vector3(0.23,0.23,0.065),lamp_mat)
+				var light := rounded_visual(traffic_signal,Vector3(-float(side)*4.0,3.97-float(k)*0.29,0.17),Vector3(0.23,0.23,0.065),lamp_mat)
 				light.name = ["Red","Amber","Green"][k]
-			if side>0: signal.rotation.y = PI
-			sunset_signals.append(signal)
+			if side>0: traffic_signal.rotation.y = PI
+			sunset_signals.append(traffic_signal)
 	for side in [-1,1]:
 		for z in range(-820,-1230,-8):
 			var x := float(side)*9.62
@@ -203,9 +203,9 @@ func sunset_signal_update(delta: float) -> void:
 	var red := sunset_signal_time>=16.0
 	var amber := sunset_signal_time>=13.0 and not red
 	if sunset_signal_red!=red or amber or sunset_signal_time<delta*2:
-		for signal in sunset_signals:
+		for traffic_signal in sunset_signals:
 			for name in ["Red","Amber","Green"]:
-				var mesh := signal.get_node(name) as MeshInstance3D
+				var mesh := traffic_signal.get_node(name) as MeshInstance3D
 				var mat := mesh.material_override as StandardMaterial3D
 				if mat==null: continue
 				var active := (name=="Red" and red) or (name=="Amber" and amber) or (name=="Green" and not red and not amber)
@@ -234,7 +234,7 @@ t=t.replace(anchor,'''	if world.get("sunset_signals").size()!=6 or not is_instan
 		push_error("SUNSET ULTRA TEST: missing cloud panorama")
 		quit(1)
 		return
-	print("SUNSET ULTRA TEST OK: PBR texture maps, cloud panorama, six signal models, batched detail meshes")
+	print("SUNSET ULTRA TEST OK: PBR texture maps, cloud panorama, six traffic_signal models, batched detail meshes")
 '''+anchor,1)
 test.write_text(t)
 print("SUNSET ULTRA: original tiled PBR maps, cloud panorama, facade details, six traffic lights, crossings, planters and benches")
