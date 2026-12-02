@@ -12,6 +12,7 @@ const DRIVE_GATES := [-840.0,-900.0,-975.0,-1050.0,-1125.0,-1200.0]
 var drive_gate := 0
 var drive_running := false
 var drive_time := 0.0
+var drive_start_ms := 0
 var drive_best := 0.0
 var drive_marker: Node3D
 var drive_label: Label3D
@@ -65,7 +66,7 @@ func enter_extra_mode() -> void:
 	if gameplay_mode==1:
 		rig.global_position = Vector3(0,0.12,-141)
 	else:
-		rig.global_position = Vector3(2.0,0.12,-822)
+		rig.global_position = Vector3(-3.0,0.12,-820.8)
 		for i in range(city_cars.size()):
 			city_cars[i].global_position = Vector3(-3.0-float(i)*4.0,0.12,-824.0)
 			city_cars[i].rotation.y = 0.0
@@ -73,6 +74,12 @@ func enter_extra_mode() -> void:
 			car_energy[i] = 100.0
 		car_charge_points.append(Vector3(-3,0,-824))
 		car_charge_points.append(Vector3(-7,0,-824))
+		car_charge_points.append(Vector3(-6,0,-1210))
+		var charger := material(Color("60dddf"),0.0,0.7)
+		for point in [Vector3(-3,0,-824),Vector3(-7,0,-824),Vector3(-6,0,-1210)]:
+			box(self,Vector3(point)+Vector3(0,0.04,0),Vector3(3.0,0.035,5.0),charger)
+			var tag := sign3d(self,Vector3(point)+Vector3(0,2.4,0),"RECHARGE AUTO",0.0040)
+			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		gun.hide()
 		var cfg := ConfigFile.new()
 		if cfg.load("user://drive_records.cfg")==OK:
@@ -114,7 +121,7 @@ func drive_status() -> String:
 func drive_tick(delta: float) -> void:
 	if gameplay_mode!=2: return
 	gun.hide()
-	if drive_running: drive_time += delta
+	if drive_running: drive_time = float(Time.get_ticks_msec()-drive_start_ms)*0.001
 	if car_id<0:
 		if drive_running:
 			drive_running = false
@@ -126,6 +133,7 @@ func drive_tick(delta: float) -> void:
 	if absf(rig.global_position.z-float(DRIVE_GATES[drive_gate]))>5.0: return
 	if drive_gate==0:
 		drive_running = true
+		drive_start_ms = Time.get_ticks_msec()
 		drive_time = 0.0
 		drive_gate = 1
 		drive_notice = ""
@@ -163,7 +171,9 @@ replace("\tif car_id < 0: mech_input(delta)","\tif car_id < 0 and gameplay_mode!
 replace("\tupdate_city_car(delta)\n","\tupdate_city_car(delta)\n\tdrive_tick(delta)\n")
 replace("func _physics_process(delta: float) -> void:\n","func _physics_process(delta: float) -> void:\n\tif mode_exit_tick(delta): return\n")
 # No floating racing HUD: use the existing dashboard and watch.
-replace("\t\trefresh_car_interior()\n","\t\trefresh_car_interior()\n\t\tif gameplay_mode==2: car_status.text = drive_status().left(40)\n")
+replace("\tif car_id>=0: refresh_car_interior()", """	if car_id>=0:
+		refresh_car_interior()
+		if gameplay_mode==2: car_status.text = drive_status().left(40)""")
 replace("\tif ap_enabled:\n\t\treturn Vector3(AP_TARGETS[clampi(ap_destination,0,AP_TARGETS.size()-1)])","\tif gameplay_mode==2: return Vector3(0,0,float(DRIVE_GATES[drive_gate]))\n\tif ap_enabled:\n\t\treturn Vector3(AP_TARGETS[clampi(ap_destination,0,AP_TARGETS.size()-1)])")
 replace("\telif wrist_page==0:\n",'''	elif gameplay_mode==2 and wrist_page==0:
 		line = "MODE VOITURE  1/3\\n"+drive_status().left(45)+"\\n2 GRIPS 2s : MENU"
