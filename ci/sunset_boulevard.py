@@ -154,7 +154,7 @@ func build_sunset_boulevard() -> void:
 		ultra_piece(marks,Vector3(0.15,0.037,float(z)),Vector3(0.11,0.012,8.0))
 		for x in [-4.6,4.6]:
 			ultra_piece(lane,Vector3(x,0.039,float(z)),Vector3(0.10,0.012,4.8))
-		if z%30==5:
+		if posmod(z,30)==5:
 			for side in [-1,1]:
 				var pos := Vector3(float(side)*11.2,0.12,float(z))
 				var h := rng.randf_range(5.5,8.5)
@@ -276,10 +276,10 @@ func sunset_tick(delta: float) -> void:
 		if person.position.z<SUNSET_NORTH+5: person.position.z=SUNSET_SOUTH-5
 		elif person.position.z>SUNSET_SOUTH-5: person.position.z=SUNSET_NORTH+5
 		var swing := sin(sunset_time*5.5+float(i))*0.40
-		person.get_node("LegL").rotation.x = swing
-		person.get_node("LegR").rotation.x = -swing
-		person.get_node("ArmL").rotation.x = -swing*0.65
-		person.get_node("ArmR").rotation.x = swing*0.65
+		(person.get_node("LegL") as Node3D).rotation.x = swing
+		(person.get_node("LegR") as Node3D).rotation.x = -swing
+		(person.get_node("ArmL") as Node3D).rotation.x = -swing*0.65
+		(person.get_node("ArmR") as Node3D).rotation.x = swing*0.65
 
 func story_refresh() -> void:""")
 # Add the new neighborhood to the existing road routing graph.
