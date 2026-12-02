@@ -52,12 +52,13 @@ on:
       - "ci/region_adventures.py"
       - "ci/armory_shop.py"
       - "ci/sunset_boulevard.py"
+      - "ci/sunset_ultra.py"
       - "assets/guns/**"
 concurrency:
   group: iron-sector-stable-test-build
   cancel-in-progress: false
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -147,6 +148,7 @@ jobs:
           python ci/region_adventures.py
           python ci/armory_shop.py
           python ci/sunset_boulevard.py
+          python ci/sunset_ultra.py
           sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' game/project.godot
           grep -F 'textures/vram_compression/import_etc2_astc=true' game/project.godot
           python game/native_voice/prepare_model.py
@@ -171,8 +173,8 @@ jobs:
           package/unique_name="com.ironsector.vr.stabletest"
           package/name="IRON SECTOR VR Stable Test"
           package/signed=true
-          version/code=54
-          version/name="0.54-sunset-boulevard"
+          version/code=55
+          version/name="0.55-sunset-ultra"
           xr_features/xr_mode=1
           permissions/record_audio=true
           permissions/internet=true
@@ -270,6 +272,20 @@ jobs:
           name: IRON-SECTOR-VR-test
           path: output/IRON-SECTOR-VR-test.apk
           if-no-files-found: error
+      - name: Publish verified V0.55 APK to Releases
+        if: success() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp output/IRON-SECTOR-VR-test.apk output/IRON-SECTOR-VR-v0.55.apk
+          cd output
+          sha256sum IRON-SECTOR-VR-v0.55.apk > SHA256SUMS.txt
+          if gh release view v0.55 >/dev/null 2>&1; then
+            echo "Release already exists; APK is not overwritten"
+            exit 0
+          fi
+          gh release create v0.55 IRON-SECTOR-VR-v0.55.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "IRON SECTOR VR v0.55 - Sunset Ultra" --notes "Signed Quest ARM64 test APK. Build and automated startup tests passed; visual quality and performance on headset are not yet verified." --prerelease --latest=false
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
