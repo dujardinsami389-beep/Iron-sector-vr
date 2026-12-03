@@ -1,0 +1,2 @@
+# Genesis au démarrage
+Gardons la présentation Genesis plutôt que de remplacer l’interface et ses contrôles. Quatre grandes cartes au premier écran : Solo, Monde ouvert, Voiture et Multijoueur. Le deuxième écran conserve les autres choix, dont Solo avec micro, sans changer l’identité des modes de jeu. A/gâchette valide, le stick et B/X naviguent ; la sélection au regard et le retour restent accessibles. Le menu est réinitialisé à l’accueil lorsqu’on quitte un mode.
