@@ -20,7 +20,7 @@ def field(w,h,seed):
         return lerp(lerp(grid[iy%h][ix%w],grid[iy%h][(ix+1)%w],tx),lerp(grid[(iy+1)%h][ix%w],grid[(iy+1)%h][(ix+1)%w],tx),ty)
     return sample
 # Seamless original material maps. Generated locally; no external licenses or network requests.
-N=512
+N=1024
 for kind,seed,col in [("asphalt",11,(66,68,71)),("pavers",29,(179,172,160)),("stone",43,(189,176,160)),("bark",55,(119,86,60))]:
     rng=random.Random(seed)
     coarse=field(8,8,seed); fine=field(64,64,seed+7)
@@ -32,16 +32,16 @@ for kind,seed,col in [("asphalt",11,(66,68,71)),("pavers",29,(179,172,160)),("st
             g=(a-.5)*18+(b-.5)*20+grit*(12 if kind=="asphalt" else 4)
             depth=a*.24+b*.32+grit*.08
             if kind=="pavers":
-                xx=(x+(128 if (y//128)%2 else 0))%256; yy=y%128
-                joint=min(xx,256-xx,yy,128-yy)
-                if joint<3: g-=37; depth-=.30
-                elif joint<7: g+=7; depth+=.07
+                xx=(x+(N//4 if (y//(N//4))%2 else 0))%(N//2); yy=y%(N//4)
+                joint=min(xx,N//2-xx,yy,N//4-yy)
+                if joint<N//170: g-=37; depth-=.30
+                elif joint<N//73: g+=7; depth+=.07
             elif kind=="stone":
                 g+=math.sin((y/N*10+coarse(x/N*8,y/N*8)*2)*math.tau)*3
             elif kind=="bark":
                 grain=math.sin(x/N*math.tau*19+2*math.sin(y/N*math.tau*3))
                 g+=grain*21; depth+=grain*.15
-                if y%64<3: g-=20; depth-=.15
+                if y%(N//8)<N//170: g-=20; depth-=.15
             colors.extend(u8(v+g) for v in col)
             values.append(depth)
             r=u8((130 if kind=="asphalt" else 190)+(b-.5)*50)
@@ -57,7 +57,7 @@ for kind,seed,col in [("asphalt",11,(66,68,71)),("pavers",29,(179,172,160)),("st
     png(tex/(kind+"_normal.png"),N,N,normals)
     png(tex/(kind+"_rough.png"),N,N,rough)
 # Equirectangular cloud panorama with seamless horizontal noise, dusk glow and haze.
-W,H=1024,512
+W,H=2048,1024
 noise1=field(12,6,104); noise2=field(36,18,207); noise3=field(84,42,518)
 sky=[]
 for y in range(H):

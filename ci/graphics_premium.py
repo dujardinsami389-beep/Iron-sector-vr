@@ -4,7 +4,7 @@ base=Path("game")
 art=base/"premium_art"
 art.mkdir(exist_ok=True)
 # Original seamless close-up material maps, deterministic and self-contained.
-n=512
+n=1024
 def write_png(path,data):
     def chunk(tag,body):
         return struct.pack(">I",len(body))+tag+body+struct.pack(">I",zlib.crc32(tag+body)&0xffffffff)
@@ -17,7 +17,7 @@ for kind in ["leather","carbon","brushed"]:
         for x in range(n):
             u=x*math.tau/n;v=y*math.tau/n
             if kind=="carbon":
-                stripe=math.sin(64*u if (x//16+y//16)%2 else 64*v)
+                stripe=math.sin(64*u if (x//(n//32)+y//(n//32))%2 else 64*v)
                 g=0.76+0.12*stripe+0.04*math.sin(32*(u+v))
                 dx=0.10*math.cos(64*u);dy=0.10*math.cos(64*v)
             elif kind=="leather":
@@ -51,6 +51,7 @@ replace("func build_world() -> void:","""func premium_material(m: StandardMateri
 	m.normal_texture = load("res://premium_art/"+kind+"_normal.png") as Texture2D
 	m.normal_scale = strength
 	m.uv1_scale = Vector3(tile,tile,tile)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 func premium_probe(pos: Vector3, dimensions: Vector3) -> void:
 	var probe := ReflectionProbe.new()

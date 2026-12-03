@@ -89,13 +89,24 @@ for name,slug in [("asphalt","asphalt_01"),("concrete","concrete_pavement")]:
         meta=json.loads(get("https://api.polyhaven.com/files/"+slug))
         for keys,channel in [(["diff","diffuse"],"color"),(["nor_gl"],"normal"),(["rough"],"roughness")]:
             entry=None
-            for key in keys:
-                formats=meta.get(key,{}).get("1k",{})
-                for ext in ["jpg","png"]:
-                    if ext in formats:
+            for resolution in ("2k","1k"):
+                for key in keys:
+                    formats=meta.get(key,{}).get(resolution,{})
+                    for ext in ["jpg","png"]:
+                        if ext not in formats: continue
+                        target=base/"realistic_assets"/(name+"_"+channel+"."+ext)
+                        try:
+                            save(formats[ext],target)
+                        except Exception as exc:
+                            print("PBR candidate unavailable:",slug,channel,resolution,str(exc))
+                            continue
                         entry=formats[ext]
-                        save(entry,base/"realistic_assets"/(name+"_"+channel+"."+ext))
+                        # Avoid an old JPG taking precedence over a new PNG.
+                        alternate=target.with_suffix(".png" if ext=="jpg" else ".jpg")
+                        alternate.unlink(missing_ok=True)
+                        print("ENV PBR RESOLUTION:",slug,channel,resolution)
                         break
+                    if entry: break
                 if entry: break
             if entry is None:
                 for key in keys:

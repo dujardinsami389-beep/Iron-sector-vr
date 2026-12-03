@@ -4,7 +4,7 @@ base=Path("game")
 dest=base/"ultra_art"
 dest.mkdir(exist_ok=True)
 # Original seamless procedural surface textures, no network dependencies.
-size=512
+size=1024
 rng=random.Random(28)
 def png(path,raw):
     def chunk(tag,data):
@@ -30,10 +30,10 @@ for kind,basecolor,rough in [("asphalt",(65,68,70),215),("concrete",(137,132,124
             h=0.45*medium+0.35*fine+0.20*grain
             mortar=False
             if kind=="brick":
-                row=y//64
-                px=(x+(row%2)*64)%128
-                py=y%64
-                mortar=min(px,128-px,py,64-py)<3
+                row=y//(size//8)
+                px=(x+(row%2)*(size//8))%(size//4)
+                py=y%(size//8)
+                mortar=min(px,size//4-px,py,size//8-py)<size//170
                 if mortar: h*=0.25
             elif kind=="asphalt":
                 if grain>0.95: value+=0.12

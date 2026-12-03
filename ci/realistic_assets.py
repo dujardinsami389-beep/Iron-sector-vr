@@ -24,17 +24,20 @@ for name,asset in [("asphalt","aerial_asphalt_01"),("brick","brick_wall_001"),("
         print("PBR metadata unavailable for "+name+": "+str(exc))
     for keys,out in [(("diff","diffuse","Diffuse","basecolor","albedo"),"color"),(("nor_gl","normal_gl","NormalGL"),"normal"),(("rough","roughness","Roughness"),"roughness")]:
         loaded=False
-        for key in keys:
-            formats=meta.get(key,{}).get("1k",{})
-            for ext,magic in [("jpg",b"\xff\xd8"),("png",b"\x89PNG")]:
-                candidate=formats.get(ext,{})
-                if not isinstance(candidate,dict) or not candidate.get("url"): continue
-                try:
-                    save(candidate["url"],dest/(name+"_"+out+"."+ext),magic)
-                    loaded=True
-                    break
-                except Exception as exc:
-                    print("PBR candidate unavailable:",name,out,str(exc))
+        for resolution in ("2k","1k"):
+            for key in keys:
+                formats=meta.get(key,{}).get(resolution,{})
+                for ext,magic in [("jpg",b"\xff\xd8"),("png",b"\x89PNG")]:
+                    candidate=formats.get(ext,{})
+                    if not isinstance(candidate,dict) or not candidate.get("url"): continue
+                    try:
+                        save(candidate["url"],dest/(name+"_"+out+"."+ext),magic)
+                        print("PBR RESOLUTION:",name,out,resolution)
+                        loaded=True
+                        break
+                    except Exception as exc:
+                        print("PBR candidate unavailable:",name,out,str(exc))
+                if loaded: break
             if loaded: break
         if not loaded and out=="color":
             original=base/"textures"/(name+".png")
@@ -80,6 +83,7 @@ s=s.replace(old,"""func pbr_texture(name: String, channel: String) -> Texture2D:
 old="	m.albedo_texture = load(path) as Texture2D"
 assert old in s
 s=s.replace(old,old+"""
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var asset_name := path.get_file().get_basename()
 	var color_map := pbr_texture(asset_name,"color")
 	if color_map != null:
