@@ -185,8 +185,9 @@ replace("\telif wrist_page==0:\n",'''	elif gameplay_mode==2 and wrist_page==0:
 replace("func ap_poll() -> void:\n","func ap_poll() -> void:\n\tif gameplay_mode==2: return\n")
 # Local achievements and progression: no purchases, no timed streaks, no online dependency.
 replace("var mode_exit_hold := 0.0", """var mode_exit_hold := 0.0
-const ACH_NAMES := ["RECRUE GENESIS","PILOTE ROUTIER","PILOTE MECHA","AS DU CIEL","EXPLORATEUR","CHRONOMETRE","VETERAN ROUTIER"]
-const ACH_XP := [100,150,200,250,300,350,400]
+const ACH_NAMES := ["RECRUE GENESIS","PILOTE ROUTIER","PILOTE MECHA","AS DU CIEL","EXPLORATEUR","CHRONOMETRE","VETERAN ROUTIER","CITOYEN NOVA","ARCHIVISTE","COURSIER EXPERT","MAITRE DU CIEL","GRAND VOYAGEUR","CARTOGRAPHE","PILOTE EXPERT","FLECHE GENESIS","MAITRE DU MONDE","LEGENDE GENESIS"]
+const ACH_GOALS := ["Lance une partie solo","Conduis une voiture","Pilote un mecha","Pilote un avion","500 bonus exploration","Termine une course","Course en 90 s max","Visite les 8 sites Nova","Trouve les 6 archives","Reussis les 3 livraisons","Termine le circuit aerien","Visite les 5 regions","Explore les 5 sites regionaux","Course en 60 s max","Course en 45 s max","Explore tout le monde","Obtiens les 16 autres succes"]
+const ACH_XP := [100,150,200,250,300,350,400,600,750,900,700,1100,1200,850,1200,2000,2500]
 var ach_earned: Array[int] = []
 var ach_loaded := false
 var ach_clock := 0.0
@@ -211,6 +212,10 @@ func ach_points() -> int:
 
 func ach_rank() -> String:
 	var total := ach_points()
+	if total>=13550: return "LEGENDE"
+	if total>=10000: return "COMMANDANT"
+	if total>=6000: return "MAITRE"
+	if total>=3000: return "EXPERT"
 	if total>=1500: return "ELITE"
 	if total>=900: return "VETERAN"
 	if total>=400: return "SPECIALISTE"
@@ -245,6 +250,23 @@ func ach_tick(delta: float) -> void:
 	if world_bonus>=500: ach_unlock(4)
 	if drive_best>0.0: ach_unlock(5)
 	if drive_best>0.0 and drive_best<=90.0: ach_unlock(6)
+	if world_discovered.size()>=SITE_POS.size(): ach_unlock(7)
+	if world_archives.size()>=CACHE_POS.size(): ach_unlock(8)
+	if world_delivered.size()>=DELIVERY_FROM.size(): ach_unlock(9)
+	if world_tour_done: ach_unlock(10)
+	if hub_discovered.size()>=5: ach_unlock(11)
+	if hub_explored.size()>=LANDMARK_NAMES.size(): ach_unlock(12)
+	if drive_best>0.0 and drive_best<=60.0: ach_unlock(13)
+	if drive_best>0.0 and drive_best<=45.0: ach_unlock(14)
+	if ach_earned.has(7) and ach_earned.has(8) and ach_earned.has(9) and ach_earned.has(10) and ach_earned.has(11) and ach_earned.has(12): ach_unlock(15)
+	if ach_earned.size()==ACH_NAMES.size()-1 and not ach_earned.has(16): ach_unlock(16)
+
+func ach_next_goal() -> String:
+	ach_load()
+	for id in range(ACH_NAMES.size()):
+		if not ach_earned.has(id):
+			return str(ACH_NAMES[id])+"\\n"+str(ACH_GOALS[id])
+	return "TOUS LES SUCCES\\nLEGENDE GENESIS"
 
 func ach_status() -> String:
 	ach_load()
@@ -260,6 +282,20 @@ sound_end = s.index(sound_tail)+len(sound_tail)
 sound_start = s.rfind('\t\tline += ',0,sound_end)
 assert sound_start>=0
 s=s[:sound_start]+'\t\tline += "\\n"+ach_status()'+s[sound_end:]
+# Add a fourth wrist page for the next achievement objective, keeping the other pages.
+replace("wrist_page = posmod(int(wrist_page_clock/4.0),3)","wrist_page = posmod(int(wrist_page_clock/4.0),4)")
+wrist_start=s.index("func wrist_update(delta: float) -> void:")
+wrist_end=s.index("\nfunc ",wrist_start+1)
+wrist=s[wrist_start:wrist_end]
+for a,b in [("1/3","1/4"),("2/3","2/4"),("3/3","3/4")]:
+    wrist=wrist.replace(a,b)
+system_start=wrist.index("SYSTEMES   3/4")
+old_else=wrist.rfind("\telse:\n",0,system_start)
+assert old_else>=0
+wrist=wrist[:old_else]+wrist[old_else:].replace("\telse:\n","\telif wrist_page==2:\n",1)
+assert wrist.count("\twrist_status.text = line")==1
+wrist=wrist.replace("\twrist_status.text = line",'\telse:\n\t\tline = "SUCCES 4/4\\n"+ach_next_goal()\n\twrist_status.text = line',1)
+s=s[:wrist_start]+wrist+s[wrist_end:]
 p.write_text(s)
 test=Path("game/check_startup.gd")
 t=test.read_text()
@@ -289,8 +325,15 @@ t=t.replace(anchor,'''	var old_earned: Array[int] = world.get("ach_earned").dupl
 		push_error("ACHIEVEMENTS TEST: XP or rank mismatch")
 		quit(1)
 		return
+	var all_earned: Array[int] = []
+	for id in range(17): all_earned.append(id)
+	world.set("ach_earned",all_earned)
+	if world.call("ach_points")!=13550 or world.call("ach_rank")!="LEGENDE":
+		push_error("ACHIEVEMENTS TEST: legendary rank mismatch")
+		quit(1)
+		return
 	world.set("ach_earned",old_earned)
-	print("ACHIEVEMENTS TEST OK: local XP and ranks")
+	print("ACHIEVEMENTS TEST OK: 17 achievements, local XP and legendary ranks")
 '''+anchor,1)
 test.write_text(t)
 print("GAME MODES: original mode unchanged, local free roam, local driving time trial, best time persistence and return-to-menu controls")
