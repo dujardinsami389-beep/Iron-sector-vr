@@ -183,6 +183,77 @@ replace("\telif wrist_page==0:\n",'''	elif gameplay_mode==2 and wrist_page==0:
 ''')
 # Ensure generated GDScript strings remain single-line, and block autopilot during timed races.
 replace("func ap_poll() -> void:\n","func ap_poll() -> void:\n\tif gameplay_mode==2: return\n")
+# Local achievements and progression: no purchases, no timed streaks, no online dependency.
+replace("var mode_exit_hold := 0.0", """var mode_exit_hold := 0.0
+const ACH_NAMES := ["RECRUE GENESIS","PILOTE ROUTIER","PILOTE MECHA","AS DU CIEL","EXPLORATEUR","CHRONOMETRE","VETERAN ROUTIER"]
+const ACH_XP := [100,150,200,250,300,350,400]
+var ach_earned: Array[int] = []
+var ach_loaded := false
+var ach_clock := 0.0
+var ach_toast := ""
+var ach_toast_time := 0.0""")
+replace("func mode_title() -> String:", """func ach_load() -> void:
+	if ach_loaded: return
+	ach_loaded = true
+	var cfg := ConfigFile.new()
+	if cfg.load("user://genesis_achievements_v1.cfg")!=OK: return
+	var saved: Variant = cfg.get_value("profile","earned",[])
+	if saved is Array:
+		for item in saved:
+			if item is int and item>=0 and item<ACH_NAMES.size() and not ach_earned.has(item):
+				ach_earned.append(item)
+
+func ach_points() -> int:
+	var total := 0
+	for id in ach_earned:
+		if id>=0 and id<ACH_XP.size(): total += int(ACH_XP[id])
+	return total
+
+func ach_rank() -> String:
+	var total := ach_points()
+	if total>=1500: return "ELITE"
+	if total>=900: return "VETERAN"
+	if total>=400: return "SPECIALISTE"
+	if total>=100: return "RECRUE"
+	return "CADET"
+
+func ach_unlock(id: int) -> bool:
+	ach_load()
+	if id<0 or id>=ACH_NAMES.size() or ach_earned.has(id): return false
+	ach_earned.append(id)
+	var cfg := ConfigFile.new()
+	cfg.set_value("profile","earned",ach_earned)
+	if cfg.save("user://genesis_achievements_v1.cfg")!=OK:
+		ach_earned.erase(id)
+		push_warning("Genesis achievement save failed")
+		return false
+	ach_toast = str(ACH_NAMES[id])
+	ach_toast_time = 12.0
+	return true
+
+func ach_tick(delta: float) -> void:
+	if lobby or net==null or net.mode!=0: return
+	ach_load()
+	ach_toast_time = maxf(0.0,ach_toast_time-delta)
+	ach_clock += delta
+	if ach_clock<0.5: return
+	ach_clock = 0.0
+	ach_unlock(0)
+	if car_id>=0: ach_unlock(1)
+	if mech_id>=0: ach_unlock(2)
+	if flight_active: ach_unlock(3)
+	if world_bonus>=500: ach_unlock(4)
+	if drive_best>0.0: ach_unlock(5)
+	if drive_best>0.0 and drive_best<=90.0: ach_unlock(6)
+
+func ach_status() -> String:
+	ach_load()
+	if ach_toast_time>0.0: return "SUCCES: "+ach_toast
+	return "%s %d XP | %d/%d" % [ach_rank(),ach_points(),ach_earned.size(),ACH_NAMES.size()]
+
+func mode_title() -> String:""")
+replace("	if mode_exit_tick(delta): return\n","	if mode_exit_tick(delta): return\n	ach_tick(delta)\n")
+replace('		line += "\\nSON "+("ON" if immersion_audio else "OFF")','		line += "\\n"+ach_status()')
 p.write_text(s)
 test=Path("game/check_startup.gd")
 t=test.read_text()
@@ -203,6 +274,17 @@ t=t.replace(anchor,'''	if world.call("mode_title")!="IRON SECTOR":
 	world.set("gameplay_mode",0)
 	world.get("drive_marker").hide()
 	print("MODES TEST OK: eight menu cards, original mode and racing checkpoint")
+'''+anchor,1)
+# Verify pure XP and rank logic without altering persistent achievement data.
+t=t.replace(anchor,'''	var old_earned: Array[int] = world.get("ach_earned").duplicate()
+	var sample: Array[int] = [0,1,2]
+	world.set("ach_earned",sample)
+	if world.call("ach_points")!=450 or world.call("ach_rank")!="SPECIALISTE":
+		push_error("ACHIEVEMENTS TEST: XP or rank mismatch")
+		quit(1)
+		return
+	world.set("ach_earned",old_earned)
+	print("ACHIEVEMENTS TEST OK: local XP and ranks")
 '''+anchor,1)
 test.write_text(t)
 print("GAME MODES: original mode unchanged, local free roam, local driving time trial, best time persistence and return-to-menu controls")
