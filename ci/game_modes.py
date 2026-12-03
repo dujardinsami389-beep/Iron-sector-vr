@@ -253,7 +253,13 @@ func ach_status() -> String:
 
 func mode_title() -> String:""")
 replace("	if mode_exit_tick(delta): return\n","	if mode_exit_tick(delta): return\n	ach_tick(delta)\n")
-replace('		line += "\\nSON "+("ON" if immersion_audio else "OFF")','		line += "\\n"+ach_status()')
+# Accept the previous wrist script's escaped or continued newline form.
+sound_tail = 'SON "+("ON" if immersion_audio else "OFF")'
+assert s.count(sound_tail)==1
+sound_end = s.index(sound_tail)+len(sound_tail)
+sound_start = s.rfind('\t\tline += ',0,sound_end)
+assert sound_start>=0
+s=s[:sound_start]+'\t\tline += "\\n"+ach_status()'+s[sound_end:]
 p.write_text(s)
 test=Path("game/check_startup.gd")
 t=test.read_text()
